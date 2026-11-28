@@ -263,11 +263,11 @@ public class PropiedadService {
     }
 
     // =====================================================
-    //  PERSISTENCIA (propietarios.csv, edificios.csv, unidades.csv)
+    //  PERSISTENCIA (propietarios.txt, edificios.txt, unidades.txt)
     // =====================================================
     public void cargar() {
         ListaSimple<String> lineas = new ListaSimple<>();
-        GestorCSV.cargar("propietarios.csv", lineas);
+        GestorCSV.cargar("propietarios.txt", lineas);
         for (int i = 0; i < lineas.getTamano(); i++) {
             Propietario p = new Propietario();
             p.desdeLineaCSV(lineas.obtener(i));
@@ -276,7 +276,7 @@ public class PropiedadService {
         }
 
         lineas = new ListaSimple<>();
-        GestorCSV.cargar("edificios.csv", lineas);
+        GestorCSV.cargar("edificios.txt", lineas);
         for (int i = 0; i < lineas.getTamano(); i++) {
             Edificio e = new Edificio();
             e.desdeLineaCSV(lineas.obtener(i));
@@ -287,7 +287,7 @@ public class PropiedadService {
         }
 
         lineas = new ListaSimple<>();
-        GestorCSV.cargar("unidades.csv", lineas);
+        GestorCSV.cargar("unidades.txt", lineas);
         for (int i = 0; i < lineas.getTamano(); i++) {
             Unidad u = new Unidad();
             u.desdeLineaCSV(lineas.obtener(i));
@@ -299,9 +299,9 @@ public class PropiedadService {
     }
 
     public void guardar() {
-        guardarLista("propietarios.csv", propietarios.enOrden());
-        guardarLista("edificios.csv", edificios.enOrden());
-        guardarLista("unidades.csv", unidades.enOrden());
+        guardarLista("propietarios.txt", propietarios.enOrden());
+        guardarLista("edificios.txt", edificios.enOrden());
+        guardarLista("unidades.txt", unidades.enOrden());
     }
 
     // GestorCSV pide ListaSimple<Persistible>, asi que copio

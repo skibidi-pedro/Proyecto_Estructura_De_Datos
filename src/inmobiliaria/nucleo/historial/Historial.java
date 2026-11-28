@@ -37,17 +37,17 @@ public class Historial {
         return recientes;
     }
 
-    // ---------- Persistencia (data/historial.csv), de la mas antigua a la mas reciente ----------
+    // ---------- Persistencia (data/historial.txt), de la mas antigua a la mas reciente ----------
     public void guardar() {
         ListaSimple<Operacion> recientes = listar();
         ListaSimple<Persistible> lista = new ListaSimple<>();
         for (int i = recientes.getTamano() - 1; i >= 0; i--) lista.agregar(recientes.obtener(i));
-        GestorCSV.guardar("historial.csv", lista);
+        GestorCSV.guardar("historial.txt", lista);
     }
 
     public void cargar() {
         ListaSimple<String> lineas = new ListaSimple<>();
-        GestorCSV.cargar("historial.csv", lineas);
+        GestorCSV.cargar("historial.txt", lineas);
         for (int i = 0; i < lineas.getTamano(); i++) {
             Operacion op = new Operacion();
             op.desdeLineaCSV(lineas.obtener(i));

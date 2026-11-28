@@ -51,7 +51,11 @@ public class GestorCSV {
 
     public static void cargar(String nombreArchivo, ListaSimple<String> lineas) {
         Path archivo = DIRECTORIO.resolve(nombreArchivo);
-        if (!Files.exists(archivo)) return;
+        if (Files.notExists(archivo) && nombreArchivo.endsWith(".txt")) {
+            String anterior = nombreArchivo.substring(0, nombreArchivo.length() - 4) + ".csv";
+            archivo = DIRECTORIO.resolve(anterior);
+        }
+        if (Files.notExists(archivo)) return;
 
         try (BufferedReader lector = Files.newBufferedReader(archivo, StandardCharsets.UTF_8)) {
             String linea;

@@ -23,7 +23,7 @@ import inmobiliaria.nucleo.util.Validador;
  * Reglas: RN-02, RN-03, RN-04, RN-05, RN-12, RN-13
  */
 public class ContratoService {
-    private static final String ARCHIVO = "contratos.csv";
+    private static final String ARCHIVO = "contratos.txt";
 
     private ListaSimple<Contrato> contratos = new ListaSimple<>();
     private Historial historial;
@@ -205,7 +205,7 @@ public class ContratoService {
         return resultado;
     }
 
-    // ---------- Persistencia (data/contratos.csv) ----------
+    // ---------- Persistencia (data/contratos.txt) ----------
     public void cargar() {
         ListaSimple<String> lineas = new ListaSimple<>();
         GestorCSV.cargar(ARCHIVO, lineas);

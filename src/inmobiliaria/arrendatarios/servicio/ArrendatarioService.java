@@ -17,7 +17,7 @@ import inmobiliaria.nucleo.util.Validador;
  * Reglas: RN-01
  */
 public class ArrendatarioService {
-    private static final String ARCHIVO = "arrendatarios.csv";
+    private static final String ARCHIVO = "arrendatarios.txt";
     private static final int CAPACIDAD = 101;
 
     private TablaHash tabla = new TablaHash(CAPACIDAD);
@@ -87,7 +87,7 @@ public class ArrendatarioService {
         return a;
     }
 
-    // ---------- Persistencia (data/arrendatarios.csv) ----------
+    // ---------- Persistencia (data/arrendatarios.txt) ----------
     public void cargar() {
         ListaSimple<String> lineas = new ListaSimple<>();
         GestorCSV.cargar(ARCHIVO, lineas);

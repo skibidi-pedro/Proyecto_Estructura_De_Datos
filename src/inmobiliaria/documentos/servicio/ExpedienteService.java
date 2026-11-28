@@ -26,7 +26,7 @@ import inmobiliaria.nucleo.util.Validador;
  * Reglas: RN-06
  */
 public class ExpedienteService {
-    private static final String ARCHIVO = "documentos.csv";
+    private static final String ARCHIVO = "documentos.txt";
 
     private ListaSimple<Expediente> expedientes = new ListaSimple<>();   // no es final: eliminarExpediente la reemplaza
     private Historial historial;
@@ -157,7 +157,7 @@ public class ExpedienteService {
         return e;
     }
 
-    // ---------- Persistencia (data/documentos.csv) ----------
+    // ---------- Persistencia (data/documentos.txt) ----------
     public void cargar() {
         ListaSimple<String> lineas = new ListaSimple<>();
         GestorCSV.cargar(ARCHIVO, lineas);

@@ -22,9 +22,9 @@ import inmobiliaria.nucleo.persistencia.Persistible;
  * Reglas: RN-07, RN-09, RN-10
  */
 public class PagoService {
-    private static final String ARCHIVO_CUOTAS = "cuotas.csv";
-    private static final String ARCHIVO_PAGOS = "pagos.csv";
-    private static final String ARCHIVO_RECIBOS = "recibos.csv";
+    private static final String ARCHIVO_CUOTAS = "cuotas.txt";
+    private static final String ARCHIVO_PAGOS = "pagos.txt";
+    private static final String ARCHIVO_RECIBOS = "recibos.txt";
 
     private ListaSimple<Cuota> cuotas = new ListaSimple<>();
     private ListaSimple<Pago> pagos = new ListaSimple<>();
@@ -239,7 +239,7 @@ public class PagoService {
     public ListaSimple<Pago> listarPagos() { return pagos; }
     public ListaSimple<Recibo> listarRecibos() { return recibos; }
 
-    // ---------- Persistencia (cuotas.csv, pagos.csv, recibos.csv) ----------
+    // ---------- Persistencia (cuotas.txt, pagos.txt, recibos.txt) ----------
     public void cargar() {
         ListaSimple<String> lineas = new ListaSimple<>();
         GestorCSV.cargar(ARCHIVO_CUOTAS, lineas);

@@ -65,7 +65,7 @@ public class MenuPrincipal extends JFrame {
     private boolean expandida = false;
     private int anchoVentanaMenu = 0;   // ancho de la ventana antes de expandirse, para volver a el
 
-    // Servicios compartidos (los crea Main y carga los CSV)
+    // Servicios compartidos (los crea Main y carga los TXT)
     private final PropiedadService propiedades;
     private final ContratoService contratos;
     private final PagoService pagos;
@@ -349,11 +349,11 @@ public class MenuPrincipal extends JFrame {
 
         JMenu archivo = new JMenu("Archivo");
         itemCambiar.addActionListener(e -> mostrarSeleccion());
-        JMenuItem guardar = new JMenuItem("Guardar datos (CSV)");
+        JMenuItem guardar = new JMenuItem("Guardar datos (TXT)");
         guardar.addActionListener(e -> {
             try {
                 guardarTodo();
-                JOptionPane.showMessageDialog(this, "Datos guardados exitosamente en CSV.",
+                JOptionPane.showMessageDialog(this, "Datos guardados exitosamente en TXT.",
                     "Persistencia", JOptionPane.INFORMATION_MESSAGE);
             } catch (RuntimeException ex) {
                 Dialogos.error(this, "No se pudieron guardar los datos: " + ex.getMessage());
