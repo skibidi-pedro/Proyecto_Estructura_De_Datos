@@ -87,7 +87,10 @@ public class Dialogos {
     // ---------- Lectura validada de campos ----------
     public static double numero(JTextField campo, String nombre) {
         try {
-            return Double.parseDouble(campo.getText().trim().replace(',', '.'));
+            double valor = Double.parseDouble(campo.getText().trim().replace(',', '.'));
+            if (!Double.isFinite(valor))
+                throw new IllegalArgumentException(nombre + " debe ser un número finito");
+            return valor;
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("\"" + nombre + "\" debe ser un numero");
         }
@@ -177,18 +180,23 @@ public class Dialogos {
 
     // Campo de busqueda: filtra mientras se escribe, sin distinguir mayusculas, en las columnas
     // visibles y, si se da, en un texto extra de la fila (p. ej. el nombre del arrendatario).
+    private static String textoBusqueda(String texto) {
+        return texto.toLowerCase(Locale.ROOT).replace('á', 'a').replace('é', 'e')
+                .replace('í', 'i').replace('ó', 'o').replace('ú', 'u').replace('ü', 'u');
+    }
+
     public static JTextField campoBusqueda(JTable tabla, Function<Integer, String> extra) {
         JTextField campo = new JTextField(14);
         Runnable aplicar = () -> {
-            String q = campo.getText().trim().toLowerCase(Locale.ROOT);
+            String q = textoBusqueda(campo.getText().trim());
             filtrar(tabla, fila -> {
                 if (q.isEmpty()) return true;
                 TableModel m = tabla.getModel();
                 for (int vc = 0; vc < tabla.getColumnCount(); vc++) {
                     Object v = m.getValueAt(fila, tabla.convertColumnIndexToModel(vc));
-                    if (String.valueOf(v).toLowerCase(Locale.ROOT).contains(q)) return true;
+                    if (textoBusqueda(String.valueOf(v)).contains(q)) return true;
                 }
-                return extra != null && extra.apply(fila).toLowerCase(Locale.ROOT).contains(q);
+                return extra != null && textoBusqueda(extra.apply(fila)).contains(q);
             });
         };
         campo.getDocument().addDocumentListener(new DocumentListener() {

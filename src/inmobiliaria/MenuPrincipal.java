@@ -169,8 +169,8 @@ public class MenuPrincipal extends JFrame {
     private void recargarPropietarios() {
         modeloPropietarios.removeAllElements();
         ListaSimple<Propietario> lista = propiedades.listarPropietarios();
-        for (int i = 0; i < lista.getTamano(); i++) {
-            modeloPropietarios.addElement(lista.obtener(i));
+        for (Propietario propietario : lista) {
+            modeloPropietarios.addElement(propietario);
         }
     }
 
@@ -284,8 +284,8 @@ public class MenuPrincipal extends JFrame {
     private void recargarPropiedades() {
         modeloPropiedades.removeAllElements();
         ListaSimple<Edificio> lista = propiedades.edificiosDe(propietarioActual.getCodigo());
-        for (int i = 0; i < lista.getTamano(); i++) {
-            modeloPropiedades.addElement(lista.obtener(i));
+        for (Edificio edificio : lista) {
+            modeloPropiedades.addElement(edificio);
         }
         if (propiedadActual != null) modeloPropiedades.setSelectedItem(propiedadActual);
     }
@@ -515,8 +515,8 @@ public class MenuPrincipal extends JFrame {
         if (alertas.estaVacia()) return "ALERTAS al " + Fechas.convertirAString(hoy) + "\n  No hay alertas.";
         StringBuilder sb = new StringBuilder("ALERTAS al " + Fechas.convertirAString(hoy)
                 + " (" + alertas.getTamano() + ")\n");
-        for (int i = 0; i < alertas.getTamano(); i++) {
-            sb.append("  - ").append(alertas.obtener(i)).append("\n");
+        for (String alerta : alertas) {
+            sb.append("  - ").append(alerta).append("\n");
         }
         return sb.toString();
     }
@@ -562,8 +562,8 @@ public class MenuPrincipal extends JFrame {
         }
         DateTimeFormatter formato = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
         DefaultTableModel modelo = Dialogos.modelo("Fecha", "Operacion");
-        for (int i = 0; i < ops.getTamano(); i++)
-            modelo.addRow(new Object[] { formato.format(ops.obtener(i).getFechaHora()), ops.obtener(i).getDescripcion() });
+        for (Operacion operacion : ops)
+            modelo.addRow(new Object[] { formato.format(operacion.getFechaHora()), operacion.getDescripcion() });
         JTable tabla = Dialogos.tabla(modelo);
         tabla.getColumnModel().getColumn(0).setPreferredWidth(150);
         tabla.getColumnModel().getColumn(1).setPreferredWidth(550);
