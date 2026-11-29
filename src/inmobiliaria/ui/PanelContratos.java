@@ -181,7 +181,7 @@ public class PanelContratos extends JPanel {
             throw new IllegalArgumentException(
                     "No hay unidades sin alquilar en esta propiedad. Registrelas en el modulo Unidades.");
 
-        Dialogos.mostrarComo(unidades, u -> u.getDireccion() + " | " + u.getTipo() + " | S/ " + Dialogos.dinero(u.getPrecio()));
+        Dialogos.mostrarComo(unidades, u -> u.getNombre() + " | " + u.getTipo() + " | S/ " + Dialogos.dinero(u.getPrecio()));
 
         JComboBox<Arrendatario> inquilinos = new JComboBox<>();
         ListaSimple<Arrendatario> registrados = arrendatarios.listar();
