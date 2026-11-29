@@ -101,6 +101,9 @@ public class PropiedadService {
         Edificio e = buscarEdificioObligatorio(codigo);
         e.setNombre(nuevoNombre);
         e.setDireccion(nuevaDireccion);
+        for (Unidad unidad : unidadesDe(e.getCodigo())) {
+            unidad.setDireccion(e.getDireccion());
+        }
         historial.registrarOperacion("Edificio modificado: " + codigo);
     }
 
@@ -137,8 +140,8 @@ public class PropiedadService {
     public Unidad registrarUnidad(String codigoEdificio, String codigo, String direccion,
                                   TipoUnidad tipo, double precio, EstadoUnidad estadoInicial) {
         Edificio e = buscarEdificioObligatorio(codigoEdificio);
-        if (!Validador.esTextoValido(codigo) || !Validador.esTextoValido(direccion))
-            throw new IllegalArgumentException("Codigo y direccion de la unidad son obligatorios");
+        if (!Validador.esTextoValido(codigo))
+            throw new IllegalArgumentException("El codigo de la unidad es obligatorio");
         if (tipo == null || estadoInicial == null)
             throw new IllegalArgumentException("Falta el tipo o el estado de la unidad");
         if (!Validador.esMontoValido(precio))
@@ -147,7 +150,7 @@ public class PropiedadService {
         if (unidades.buscar(codigo) != null)                           // RN-01
             throw new IllegalArgumentException("Ya existe la unidad " + codigo);
 
-        Unidad u = new Unidad(codigo, e.getCodigo(), direccion, tipo, precio, estadoInicial);
+        Unidad u = new Unidad(codigo, e.getCodigo(), e.getDireccion(), tipo, precio, estadoInicial);
         unidades.insertar(codigo, u);
         jerarquia.agregar(e, u);
         historial.registrarOperacion("Unidad registrada: " + codigo);
@@ -155,12 +158,11 @@ public class PropiedadService {
     }
 
     public void modificarUnidad(String codigo, String nuevaDireccion, TipoUnidad nuevoTipo, double nuevoPrecio) {
-        if (!Validador.esTextoValido(nuevaDireccion) || nuevoTipo == null)
-            throw new IllegalArgumentException("Direccion y tipo son obligatorios");
+        if (nuevoTipo == null)
+            throw new IllegalArgumentException("El tipo es obligatorio");
         if (!Validador.esMontoValido(nuevoPrecio))
             throw new IllegalArgumentException("El precio debe ser mayor a cero");
         Unidad u = buscarUnidadObligatoria(codigo);
-        u.setDireccion(nuevaDireccion);
         u.setTipo(nuevoTipo);
         u.setPrecio(nuevoPrecio);
         historial.registrarOperacion("Unidad modificada: " + codigo);
@@ -293,6 +295,7 @@ public class PropiedadService {
             u.desdeLineaCSV(lineas.obtener(i));
             Edificio e = edificios.buscar(u.getCodigoEdificio());
             if (e == null) continue;
+            u.setDireccion(e.getDireccion());
             unidades.insertar(u.getCodigo(), u);
             jerarquia.agregar(e, u);
         }
