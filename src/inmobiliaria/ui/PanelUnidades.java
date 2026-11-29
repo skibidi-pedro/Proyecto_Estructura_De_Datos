@@ -25,7 +25,7 @@ import inmobiliaria.propiedades.servicio.PropiedadService;
  * Unidades (departamentos, casas, locales, cuartos) de la propiedad seleccionada.
  * Usa PropiedadService (Integrante 2). Las unidades nacen NO ALQUILADAS; pasan a ALQUILADA cuando
  * el modulo de contratos activa uno y vuelven a NO ALQUILADA al finalizarlo (no se cambia a mano).
- * El codigo se asigna solo (UNI-001, ...) y no se muestra: la columna esta oculta pero sigue en el modelo.
+ * El codigo identifica cada unidad dentro de la misma direccion.
  * Es un panel que MenuPrincipal muestra a la derecha de la ventana; se refresca solo cada segundo.
  */
 public class PanelUnidades extends JPanel {
@@ -49,7 +49,7 @@ public class PanelUnidades extends JPanel {
         filtros.addActionListener(e -> editarFiltros());
         barra.add(filtros);
         add(barra, BorderLayout.NORTH);
-        Dialogos.ocultarColumna(tabla, 0);
+        
         // NO ALQUILADA en naranja, ALQUILADA en verde claro
         Dialogos.colorear(tabla, (fila, col) -> col != 4 ? null
                 : modelo.getValueAt(fila, 4) == EstadoUnidad.ALQUILADA ? Dialogos.VERDE : Dialogos.NARANJA);
@@ -135,12 +135,12 @@ public class PanelUnidades extends JPanel {
     }
 
     private void nueva() {
-        JTextField direccion = Dialogos.texto(edificio.getDireccion());
+        JLabel direccion = new JLabel(edificio.getDireccion());
         JComboBox<TipoUnidad> tipo = new JComboBox<>(TipoUnidad.values());
         JTextField precio = Dialogos.texto("");
 
         if (!Dialogos.formulario(this, "Nueva unidad",
-                new String[] { "Direccion", "Tipo", "Precio mensual (S/)" },
+                new String[] { "Direccion de la propiedad", "Tipo", "Precio mensual (S/)" },
                 new javax.swing.JComponent[] { direccion, tipo, precio })) return;
         try {
             String codigo = GeneradorCodigo.siguiente("UNI",
@@ -161,7 +161,7 @@ public class PanelUnidades extends JPanel {
             Dialogos.error(this, "Seleccione una unidad de la tabla.");
             return;
         }
-        if (!Dialogos.confirmar(this, "Dar de baja", "Dar de baja la unidad " + modelo.getValueAt(tabla.convertRowIndexToModel(tabla.getSelectedRow()), 1) + "?")) return;
+        if (!Dialogos.confirmar(this, "Dar de baja", "Dar de baja la unidad " + codigo + "?")) return;
         try {
             propiedades.bajaUnidad(codigo.toString());
             refrescar();
