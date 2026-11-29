@@ -12,6 +12,7 @@ public class Unidad implements Persistible {
     private String codigo;
     private String codigoEdificio;
     private String direccion;
+    private String nombre;
     private TipoUnidad tipo;
     private double precio;
     private EstadoUnidad estado;
@@ -22,6 +23,7 @@ public class Unidad implements Persistible {
     public Unidad(String codigo, String codigoEdificio, String direccion,
                   TipoUnidad tipo, double precio, EstadoUnidad estado) {
         this.codigo = codigo;
+        this.nombre = codigo;
         this.codigoEdificio = codigoEdificio;
         this.direccion = limpiar(direccion);
         this.tipo = tipo;
@@ -31,6 +33,8 @@ public class Unidad implements Persistible {
 
     public String getCodigo() { return codigo; }
     public String getCodigoEdificio() { return codigoEdificio; }
+    public String getNombre() { return nombre; }
+    public void setNombre(String nombre) { this.nombre = limpiar(nombre); }
     public String getDireccion() { return direccion; }
     public TipoUnidad getTipo() { return tipo; }
     public double getPrecio() { return precio; }
@@ -47,7 +51,7 @@ public class Unidad implements Persistible {
 
     @Override
     public String aLineaCSV() {
-        return codigo + ";" + codigoEdificio + ";" + direccion + ";" + tipo + ";" + precio + ";" + estado.name();
+        return codigo + ";" + codigoEdificio + ";" + direccion + ";" + tipo + ";" + precio + ";" + estado.name() + ";" + nombre;
     }
 
     @Override
@@ -56,6 +60,7 @@ public class Unidad implements Persistible {
         codigo = p[0];
         codigoEdificio = p[1];
         direccion = p[2];
+        nombre = p.length > 6 && !p[6].trim().isEmpty() ? p[6] : codigo;
         tipo = TipoUnidad.valueOf(p[3]);
         precio = Double.parseDouble(p[4]);
         estado = EstadoUnidad.desdeTexto(p[5]);
@@ -63,6 +68,6 @@ public class Unidad implements Persistible {
 
     @Override
     public String toString() {
-        return codigo + " | " + tipo + " | " + direccion + " | S/ " + precio + " | " + estado;
+        return codigo + " | " + tipo + " | " + nombre + " | S/ " + precio + " | " + estado;
     }
 }
