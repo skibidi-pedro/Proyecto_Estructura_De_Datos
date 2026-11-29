@@ -262,8 +262,17 @@ public class MenuPrincipal extends JFrame {
         Dialogos.mostrarComo(comboPropiedades, e -> e.getNombre());
         comboPropiedades.setPreferredSize(new Dimension(260, 24));
         p.add(comboPropiedades, c);
+        JLabel direccion = new JLabel(" ");
+        Runnable actualizarDireccion = () -> {
+            Edificio seleccion = (Edificio) comboPropiedades.getSelectedItem();
+            direccion.setText(seleccion == null ? " " : "Dirección: " + seleccion.getDireccion());
+        };
+        comboPropiedades.addActionListener(e -> actualizarDireccion.run());
+        actualizarDireccion.run();
+        c.gridy = 1;
+        p.add(direccion, c);
 
-        c.gridy = 1; c.gridwidth = 1;
+        c.gridy = 2; c.gridwidth = 1;
         JButton nueva = new JButton("Nueva");
         nueva.setMargin(new Insets(1, 8, 1, 8));
         nueva.addActionListener(e -> nuevaPropiedad());
