@@ -32,7 +32,7 @@ public class PanelUnidades extends JPanel {
     private final PropiedadService propiedades;
     private final Edificio edificio;
     private final DefaultTableModel modelo =
-            Dialogos.modelo("Codigo", "Direccion", "Tipo", "Precio (S/)", "Estado");
+            Dialogos.modelo("Codigo", "Nombre", "Tipo", "Precio (S/)", "Estado");
     private final JTable tabla = Dialogos.tabla(modelo);
 
     private TipoUnidad tipoFiltrado;
@@ -76,7 +76,7 @@ public class PanelUnidades extends JPanel {
                     || (estadoFiltrado != null && u.getEstado() != estadoFiltrado)
                     || (minimo != null && u.getPrecio() < minimo)
                     || (maximo != null && u.getPrecio() > maximo)) continue;
-            filas.add(new Object[] { u.getCodigo(), u.getDireccion(), u.getTipo(),
+            filas.add(new Object[] { u.getCodigo(), u.getNombre(), u.getTipo(),
                     Dialogos.dinero(u.getPrecio()), u.getEstado() });
         }
         Dialogos.poblar(tabla, modelo, filas);
@@ -135,17 +135,17 @@ public class PanelUnidades extends JPanel {
     }
 
     private void nueva() {
-        JLabel direccion = new JLabel(edificio.getDireccion());
+        JTextField nombre = Dialogos.texto("");
         JComboBox<TipoUnidad> tipo = new JComboBox<>(TipoUnidad.values());
         JTextField precio = Dialogos.texto("");
 
         if (!Dialogos.formulario(this, "Nueva unidad",
-                new String[] { "Direccion de la propiedad", "Tipo", "Precio mensual (S/)" },
-                new javax.swing.JComponent[] { direccion, tipo, precio })) return;
+                new String[] { "Nombre", "Tipo", "Precio mensual (S/)" },
+                new javax.swing.JComponent[] { nombre, tipo, precio })) return;
         try {
             String codigo = GeneradorCodigo.siguiente("UNI",
                     Dialogos.codigos(propiedades.listarUnidades(), Unidad::getCodigo));
-            propiedades.registrarUnidad(edificio.getCodigo(), codigo, direccion.getText(),
+            propiedades.registrarUnidad(edificio.getCodigo(), codigo, nombre.getText(),
                     (TipoUnidad) tipo.getSelectedItem(), Dialogos.numero(precio, "Precio"),
                     EstadoUnidad.NO_ALQUILADA);
             GeneradorCodigo.marcarUsado(codigo);
