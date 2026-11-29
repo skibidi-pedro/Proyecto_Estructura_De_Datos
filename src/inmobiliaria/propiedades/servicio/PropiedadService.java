@@ -137,11 +137,13 @@ public class PropiedadService {
     // =====================================================
     //  UNIDADES
     // =====================================================
-    public Unidad registrarUnidad(String codigoEdificio, String codigo, String direccion,
+    public Unidad registrarUnidad(String codigoEdificio, String codigo, String nombre,
                                   TipoUnidad tipo, double precio, EstadoUnidad estadoInicial) {
         Edificio e = buscarEdificioObligatorio(codigoEdificio);
         if (!Validador.esTextoValido(codigo))
             throw new IllegalArgumentException("El codigo de la unidad es obligatorio");
+        if (!Validador.esTextoValido(nombre))
+            throw new IllegalArgumentException("El nombre de la unidad es obligatorio");
         if (tipo == null || estadoInicial == null)
             throw new IllegalArgumentException("Falta el tipo o el estado de la unidad");
         if (!Validador.esMontoValido(precio))
@@ -151,18 +153,22 @@ public class PropiedadService {
             throw new IllegalArgumentException("Ya existe la unidad " + codigo);
 
         Unidad u = new Unidad(codigo, e.getCodigo(), e.getDireccion(), tipo, precio, estadoInicial);
+        u.setNombre(nombre);
         unidades.insertar(codigo, u);
         jerarquia.agregar(e, u);
         historial.registrarOperacion("Unidad registrada: " + codigo);
         return u;
     }
 
-    public void modificarUnidad(String codigo, String nuevaDireccion, TipoUnidad nuevoTipo, double nuevoPrecio) {
+    public void modificarUnidad(String codigo, String nuevoNombre, TipoUnidad nuevoTipo, double nuevoPrecio) {
+        if (!Validador.esTextoValido(nuevoNombre))
+            throw new IllegalArgumentException("El nombre de la unidad es obligatorio");
         if (nuevoTipo == null)
             throw new IllegalArgumentException("El tipo es obligatorio");
         if (!Validador.esMontoValido(nuevoPrecio))
             throw new IllegalArgumentException("El precio debe ser mayor a cero");
         Unidad u = buscarUnidadObligatoria(codigo);
+        u.setNombre(nuevoNombre);
         u.setTipo(nuevoTipo);
         u.setPrecio(nuevoPrecio);
         historial.registrarOperacion("Unidad modificada: " + codigo);
