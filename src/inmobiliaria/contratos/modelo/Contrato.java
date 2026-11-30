@@ -4,12 +4,6 @@ import java.time.LocalDate;
 import inmobiliaria.nucleo.persistencia.Persistible;
 import inmobiliaria.nucleo.util.Fechas;
 
-/**
- * Entidad contrato.
- *
- * Responsable: Integrante 2 - Zavaleta Calderon Steven Jack
- * Reglas: RN-01, RN-04, RN-05
- */
 public class Contrato implements Persistible {
     private String numero;
     private String documentoArrendatario;
@@ -21,9 +15,8 @@ public class Contrato implements Persistible {
     private double garantia;
     private String clausulas;
     private EstadoContrato estado;
-    private String documento = "";   // ruta del archivo del contrato (PDF, Word o foto); vacio si no tiene
+    private String documento = "";
 
-    // Vacio, para poder usar desdeLineaCSV al cargar
     public Contrato() {
     }
 
@@ -59,7 +52,6 @@ public class Contrato implements Persistible {
     public void setEstado(EstadoContrato estado) { this.estado = estado; }
     public void setDocumento(String ruta) { this.documento = limpiar(ruta); }
 
-    // El separador del CSV es ';', asi que no puede aparecer en las clausulas
     private String limpiar(String texto) {
         return texto == null ? "" : texto.replace(";", ",");
     }
@@ -84,7 +76,7 @@ public class Contrato implements Persistible {
         garantia = Double.parseDouble(p[7]);
         clausulas = p[8];
         estado = EstadoContrato.valueOf(p[9]);
-        documento = p.length > 10 ? p[10] : "";   // los CSV anteriores no tenian esta columna
+        documento = p.length > 10 ? p[10] : "";
     }
 
     @Override

@@ -1,11 +1,5 @@
 package inmobiliaria.nucleo.util;
 
-/**
- * Validaciones generales y unicidad de identificadores.
- *
- * Responsable: Integrante 1 - Francia Ramos Johan Mitziu
- * Reglas: RN-01
- */
 import inmobiliaria.nucleo.estructuras.ListaSimple;
 
 public class Validador {
@@ -15,7 +9,7 @@ public class Validador {
     }
 
     public static boolean esMontoValido(double monto) {
-        return monto > 0;
+        return Double.isFinite(monto) && monto > 0;
     }
 
     public static boolean esDiaPagoValido(int dia) {

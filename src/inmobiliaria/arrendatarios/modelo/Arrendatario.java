@@ -2,12 +2,6 @@ package inmobiliaria.arrendatarios.modelo;
 
 import inmobiliaria.nucleo.persistencia.Persistible;
 
-/**
- * Entidad arrendatario. Se guarda en data/arrendatarios.csv.
- *
- * Responsable: Integrante 1 - Francia Ramos Johan Mitziu
- * Reglas: RN-01
- */
 public class Arrendatario implements Persistible {
     private String documentoIdentidad;
     private String nombresCompletos;
@@ -15,7 +9,6 @@ public class Arrendatario implements Persistible {
     private String correo;
     private EstadoArrendatario estado;
 
-    // Vacio, para poder usar desdeLineaCSV al cargar
     public Arrendatario() {
     }
 
@@ -39,7 +32,6 @@ public class Arrendatario implements Persistible {
     public void setCorreo(String v) { this.correo = limpiar(v); }
     public void setEstado(EstadoArrendatario estado) { this.estado = estado; }
 
-    // El separador del CSV es ';', asi que no puede aparecer en los textos
     private String limpiar(String texto) {
         return texto == null ? "" : texto.trim().replace(";", ",");
     }
@@ -57,7 +49,7 @@ public class Arrendatario implements Persistible {
         nombresCompletos = p[1];
         telefono = p[2];
         correo = p[3];
-        // el estado es siempre el ultimo campo: asi tambien se leen los CSV viejos (que tenian un campo extra)
+
         estado = EstadoArrendatario.valueOf(p[p.length - 1]);
     }
 

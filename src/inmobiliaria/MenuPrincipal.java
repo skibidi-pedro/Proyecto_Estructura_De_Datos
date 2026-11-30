@@ -33,39 +33,21 @@ import inmobiliaria.ui.PanelCobranza;
 import inmobiliaria.ui.PanelContratos;
 import inmobiliaria.ui.PanelUnidades;
 
-/**
- * Menu principal en Swing. Primero se selecciona un propietario; en la pantalla
- * siguiente se selecciona o registra una de sus propiedades (panel pequeno,
- * arriba a la izquierda). Los modulos y reportes se habilitan recien cuando hay
- * una propiedad seleccionada. Los codigos (propietario, propiedad, unidad, contrato) se asignan
- * solos y no se muestran. Los modulos son botones toggle: al activar uno, la ventana se expande hacia la
- * derecha y lo muestra ahi (solo uno a la vez); al volver a pulsarlo, se cierra y la ventana se contrae.
- * "Historial y deshacer" se quito: queda como opcion de refinamiento posterior.
- *
- * Una "propiedad" es un edificio del propietario (Propietario > Edificio > Unidad).
- *
- * Modulos: Unidades, Arrendatarios (con su documento de identidad), Contratos (con su documento) y Cobro de rentas y mora.
- * Menu Reportes: Ingresos, Morosidad, Ocupacion (ReporteService) y Alertas (AlertaService).
- *
- * Responsable: Integrante 1 - Francia Ramos Johan Mitziu
- */
 public class MenuPrincipal extends JFrame {
 
     private static final String CARD_SELECCION = "seleccion";
     private static final String CARD_MODULOS = "modulos";
-    private static final int ANCHO_MODULO = 760;   // ancho que gana la ventana al abrir un modulo
+    private static final int ANCHO_MODULO = 760;
 
     private record Opcion(String titulo) {}
 
     private final CardLayout cartas = new CardLayout();
     private final JPanel contenedor = new JPanel(cartas);
 
-    // Zona a la derecha donde se muestra el modulo activo (solo esta en la ventana mientras hay uno abierto)
     private final JPanel vistaModulo = new JPanel(new BorderLayout());
     private boolean expandida = false;
-    private int anchoVentanaMenu = 0;   // ancho de la ventana antes de expandirse, para volver a el
+    private int anchoVentanaMenu = 0;
 
-    // Servicios compartidos (los crea Main y carga los CSV)
     private final PropiedadService propiedades;
     private final ContratoService contratos;
     private final PagoService pagos;
@@ -86,14 +68,11 @@ public class MenuPrincipal extends JFrame {
     private Edificio propiedadActual = null;
 
     private final JToggleButton[] botonesModulos;
-    // Panel ya creado de cada modulo: al volver a abrirlo se muestra el mismo, con su arrendatario,
-    // contrato o fila elegidos, en vez de uno nuevo que empieza desde el primero.
+
     private JComponent[] vistasModulos;
-    private final JMenu menuModulos = new JMenu("Módulos");
     private final JMenu menuReportes = new JMenu("Reportes");
     private final JMenuItem itemCambiar = new JMenuItem("Cambiar propietario");
 
-    // Modulos que dependen de la propiedad seleccionada
     private final Opcion[] opciones = {
         new Opcion("Unidades"),
         new Opcion("Arrendatarios"),
@@ -101,7 +80,6 @@ public class MenuPrincipal extends JFrame {
         new Opcion("Cobro de rentas y mora"),
     };
 
-    // Reportes y alertas (se muestran en un dialogo de texto)
     private final String[] reportes = {
         "Ingresos", "Morosidad", "Ocupación", "Alertas",
     };
@@ -139,7 +117,6 @@ public class MenuPrincipal extends JFrame {
         setLocationRelativeTo(null);
     }
 
-    // ---------- Pantalla inicial: seleccionar propietario ----------
     private JPanel crearPanelSeleccion() {
         JPanel p = new JPanel(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
@@ -169,8 +146,8 @@ public class MenuPrincipal extends JFrame {
     private void recargarPropietarios() {
         modeloPropietarios.removeAllElements();
         ListaSimple<Propietario> lista = propiedades.listarPropietarios();
-        for (int i = 0; i < lista.getTamano(); i++) {
-            modeloPropietarios.addElement(lista.obtener(i));
+        for (Propietario propietario : lista) {
+            modeloPropietarios.addElement(propietario);
         }
     }
 
@@ -179,7 +156,7 @@ public class MenuPrincipal extends JFrame {
         if (!Dialogos.formulario(this, "Nuevo propietario",
                 new String[] { "Nombre" }, new JComponent[] { nombre })) return;
         try {
-            // El código se asigna solo y queda en memoria; RN-01 (código único) la valida PropiedadService
+
             String codigo = GeneradorCodigo.siguiente("PRO",
                     Dialogos.codigos(propiedades.listarPropietarios(), Propietario::getCodigo));
             Propietario p = propiedades.registrarPropietario(codigo, nombre.getText());
@@ -198,7 +175,7 @@ public class MenuPrincipal extends JFrame {
                 "Propietario", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        // Si cambia de propietario, la propiedad elegida deja de valer
+
         if (propietarioActual == null || !sel.getCodigo().equals(propietarioActual.getCodigo())) {
             propietarioActual = sel;
             ponerPropiedadElegida(null);
@@ -212,12 +189,10 @@ public class MenuPrincipal extends JFrame {
     private void mostrarSeleccion() {
         cerrarModulo();
         itemCambiar.setEnabled(false);
-        menuModulos.setEnabled(false);
         menuReportes.setEnabled(false);
         cartas.show(contenedor, CARD_SELECCION);
     }
 
-    // ---------- Pantalla principal: propiedad (pequena, arriba a la izquierda) y modulos ----------
     private JPanel crearPanelModulos() {
         JPanel p = new JPanel(new BorderLayout());
 
@@ -235,7 +210,6 @@ public class MenuPrincipal extends JFrame {
         norte.add(panelPropiedad);
         p.add(norte, BorderLayout.NORTH);
 
-        // Una sola columna: cada modulo es un boton ancho, uno debajo del otro
         JPanel rejilla = new JPanel(new GridLayout(0, 1, 0, 10));
         rejilla.setBorder(BorderFactory.createEmptyBorder(10, 30, 20, 30));
         for (int i = 0; i < opciones.length; i++) {
@@ -250,7 +224,6 @@ public class MenuPrincipal extends JFrame {
         return p;
     }
 
-    // Panel compacto: combo + Nueva + Elegir
     private JPanel crearPanelPropiedad() {
         JPanel p = new JPanel(new GridBagLayout());
         p.setBorder(BorderFactory.createTitledBorder("Propiedad"));
@@ -262,8 +235,17 @@ public class MenuPrincipal extends JFrame {
         Dialogos.mostrarComo(comboPropiedades, e -> e.getNombre());
         comboPropiedades.setPreferredSize(new Dimension(260, 24));
         p.add(comboPropiedades, c);
+        JLabel direccion = new JLabel(" ");
+        Runnable actualizarDireccion = () -> {
+            Edificio seleccion = (Edificio) comboPropiedades.getSelectedItem();
+            direccion.setText(seleccion == null ? " " : "Dirección: " + seleccion.getDireccion());
+        };
+        comboPropiedades.addActionListener(e -> actualizarDireccion.run());
+        actualizarDireccion.run();
+        c.gridy = 1;
+        p.add(direccion, c);
 
-        c.gridy = 1; c.gridwidth = 1;
+        c.gridy = 2; c.gridwidth = 1;
         JButton nueva = new JButton("Nueva");
         nueva.setMargin(new Insets(1, 8, 1, 8));
         nueva.addActionListener(e -> nuevaPropiedad());
@@ -275,17 +257,15 @@ public class MenuPrincipal extends JFrame {
         elegir.addActionListener(e -> elegirPropiedad());
         p.add(elegir, c);
 
-        // Que el panel no se estire: queda chico en la esquina
         p.setMaximumSize(p.getPreferredSize());
         return p;
     }
 
-    // Edificios del propietario actual
     private void recargarPropiedades() {
         modeloPropiedades.removeAllElements();
         ListaSimple<Edificio> lista = propiedades.edificiosDe(propietarioActual.getCodigo());
-        for (int i = 0; i < lista.getTamano(); i++) {
-            modeloPropiedades.addElement(lista.obtener(i));
+        for (Edificio edificio : lista) {
+            modeloPropiedades.addElement(edificio);
         }
         if (propiedadActual != null) modeloPropiedades.setSelectedItem(propiedadActual);
     }
@@ -320,22 +300,18 @@ public class MenuPrincipal extends JFrame {
         ponerPropiedadElegida(sel);
     }
 
-    // Habilita o deshabilita modulos y reportes segun haya propiedad elegida (null = ninguna)
     private void ponerPropiedadElegida(Edificio elegida) {
         if (elegida != propiedadActual) {
-            cerrarModulo();   // el modulo abierto era de la otra propiedad
+            cerrarModulo();
             olvidarVistasDePropiedad();
         }
         propiedadActual = elegida;
         for (JToggleButton b : botonesModulos) {
             b.setEnabled(elegida != null);
         }
-        menuModulos.setEnabled(elegida != null);
         menuReportes.setEnabled(elegida != null);
     }
 
-    // Al cambiar de propiedad se descartan los paneles que dependen de ella; Arrendatarios
-    // no depende de la propiedad, asi que conserva lo que estaba elegido.
     private void olvidarVistasDePropiedad() {
         if (vistasModulos == null) return;
         for (int i = 0; i < vistasModulos.length; i++) {
@@ -349,26 +325,9 @@ public class MenuPrincipal extends JFrame {
 
         JMenu archivo = new JMenu("Archivo");
         itemCambiar.addActionListener(e -> mostrarSeleccion());
-        JMenuItem guardar = new JMenuItem("Guardar datos (CSV)");
-        guardar.addActionListener(e -> {
-            guardarTodo();
-            JOptionPane.showMessageDialog(this, "Datos guardados exitosamente en CSV.",
-                "Persistencia", JOptionPane.INFORMATION_MESSAGE);
-        });
-
         archivo.add(itemCambiar);
-        archivo.add(guardar);
         barra.add(archivo);
 
-        for (int i = 0; i < opciones.length; i++) {
-            final int indice = i;
-            JMenuItem item = new JMenuItem(opciones[i].titulo());
-            item.addActionListener(e -> abrirModulo(indice));
-            menuModulos.add(item);
-        }
-        barra.add(menuModulos);
-
-        // Reportes ocupa el lugar que tenia Ayuda
         for (String r : reportes) {
             JMenuItem item = new JMenuItem(r);
             item.addActionListener(e -> mostrarReporte(r));
@@ -376,7 +335,6 @@ public class MenuPrincipal extends JFrame {
         }
         barra.add(menuReportes);
 
-        // Historial de operaciones: a la derecha de Reportes
         JMenu menuHistorial = new JMenu("Historial");
         JMenuItem verHistorial = new JMenuItem("Ver historial de operaciones");
         verHistorial.addActionListener(e -> mostrarHistorial());
@@ -394,15 +352,11 @@ public class MenuPrincipal extends JFrame {
         historial.guardar();
     }
 
-    // ---------- Modulos: toggle, uno a la vez, se muestran a la derecha ----------
-
-    // Pulsar el boton: si quedo activado abre ese modulo; si quedo apagado, cierra
     private void alternarModulo(int indice) {
         if (botonesModulos[indice].isSelected()) abrirModulo(indice);
         else cerrarModulo();
     }
 
-    // Abre el modulo (cambiando el que hubiera) y deja encendido solo su boton
     private void abrirModulo(int indice) {
         if (propiedadActual == null) return;
         for (int j = 0; j < botonesModulos.length; j++) {
@@ -410,7 +364,7 @@ public class MenuPrincipal extends JFrame {
         }
         if (vistasModulos == null) vistasModulos = new JComponent[opciones.length];
         if (vistasModulos[indice] == null) vistasModulos[indice] = crearVistaModulo(opciones[indice].titulo());
-        vistaModulo.removeAll();   // el modulo anterior (si habia) se oculta y deja de refrescarse
+        vistaModulo.removeAll();
         vistaModulo.add(vistasModulos[indice], BorderLayout.CENTER);
         expandir();
         vistaModulo.revalidate();
@@ -428,7 +382,6 @@ public class MenuPrincipal extends JFrame {
         };
     }
 
-    // La ventana crece hacia la derecha; el menu conserva su ancho
     private void expandir() {
         if (expandida) return;
         expandida = true;
@@ -443,7 +396,6 @@ public class MenuPrincipal extends JFrame {
         repaint();
     }
 
-    // Apaga los botones, quita el modulo y devuelve la ventana a su ancho de menu
     private void cerrarModulo() {
         for (JToggleButton b : botonesModulos) b.setSelected(false);
         if (!expandida) return;
@@ -458,7 +410,6 @@ public class MenuPrincipal extends JFrame {
         repaint();
     }
 
-    // Si al crecer se sale por la derecha de la pantalla, se corre a la izquierda lo justo
     private void acomodarEnPantalla() {
         GraphicsConfiguration gc = getGraphicsConfiguration();
         if (gc == null) return;
@@ -470,12 +421,11 @@ public class MenuPrincipal extends JFrame {
         }
     }
 
-    // ---------- Reportes y alertas ----------
     private void mostrarReporte(String reporte) {
         try {
             LocalDate hoy = LocalDate.now();
             String texto;
-            String csv = null;   // el reporte de alertas no se exporta
+            String csv = null;
             switch (reporte) {
                 case "Ingresos" -> {
                     JTextField desde = Dialogos.texto(Fechas.convertirAString(hoy.withDayOfMonth(1)));
@@ -511,13 +461,12 @@ public class MenuPrincipal extends JFrame {
         if (alertas.estaVacia()) return "ALERTAS al " + Fechas.convertirAString(hoy) + "\n  No hay alertas.";
         StringBuilder sb = new StringBuilder("ALERTAS al " + Fechas.convertirAString(hoy)
                 + " (" + alertas.getTamano() + ")\n");
-        for (int i = 0; i < alertas.getTamano(); i++) {
-            sb.append("  - ").append(alertas.obtener(i)).append("\n");
+        for (String alerta : alertas) {
+            sb.append("  - ").append(alerta).append("\n");
         }
         return sb.toString();
     }
 
-    // Muestra el reporte; si tiene version CSV ofrece exportarla
     private void mostrarTexto(String titulo, String texto, String csv) {
         JTextArea area = new JTextArea(texto, 16, 60);
         area.setEditable(false);
@@ -532,7 +481,6 @@ public class MenuPrincipal extends JFrame {
         if (r == 0) exportarCsv(titulo, csv);
     }
 
-    // Guarda el reporte en un .csv (UTF-8 con marca BOM para que Excel respete los acentos)
     private void exportarCsv(String reporte, String csv) {
         JFileChooser fc = new JFileChooser();
         fc.setFileFilter(new FileNameExtensionFilter("CSV (*.csv)", "csv"));
@@ -549,7 +497,6 @@ public class MenuPrincipal extends JFrame {
         }
     }
 
-    // ---------- Historial de operaciones (la mas reciente primero) ----------
     private void mostrarHistorial() {
         ListaSimple<Operacion> ops = historial.listar();
         if (ops.estaVacia()) {
@@ -558,8 +505,8 @@ public class MenuPrincipal extends JFrame {
         }
         DateTimeFormatter formato = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
         DefaultTableModel modelo = Dialogos.modelo("Fecha", "Operacion");
-        for (int i = 0; i < ops.getTamano(); i++)
-            modelo.addRow(new Object[] { formato.format(ops.obtener(i).getFechaHora()), ops.obtener(i).getDescripcion() });
+        for (Operacion operacion : ops)
+            modelo.addRow(new Object[] { formato.format(operacion.getFechaHora()), operacion.getDescripcion() });
         JTable tabla = Dialogos.tabla(modelo);
         tabla.getColumnModel().getColumn(0).setPreferredWidth(150);
         tabla.getColumnModel().getColumn(1).setPreferredWidth(550);
@@ -572,12 +519,14 @@ public class MenuPrincipal extends JFrame {
     }
 
     private void salir() {
-        int r = JOptionPane.showConfirmDialog(this, "¿Desea salir? Se guardarán los datos.", "Salir",
-            JOptionPane.YES_NO_OPTION);
-        if (r == JOptionPane.YES_OPTION) {
+        try {
             guardarTodo();
-            dispose();
-            System.exit(0);
+        } catch (RuntimeException ex) {
+            Dialogos.error(this, "Falló el guardado: " + ex.getMessage()
+                + ". La aplicación seguirá abierta para evitar perder datos.");
+            return;
         }
+        dispose();
+        System.exit(0);
     }
 }

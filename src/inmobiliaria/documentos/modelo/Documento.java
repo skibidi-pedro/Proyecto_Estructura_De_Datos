@@ -2,11 +2,6 @@ package inmobiliaria.documentos.modelo;
 
 import inmobiliaria.nucleo.persistencia.Persistible;
 
-/**
- * Documento del expediente de un arrendatario. Se guarda en data/documentos.csv.
- *
- * Responsable: Integrante 2 - Zavaleta Calderon Steven Jack
- */
 public class Documento implements Persistible {
     private String documentoArrendatario;
     private TipoDocumento tipo;
@@ -14,7 +9,6 @@ public class Documento implements Persistible {
     private String fechaRegistro;
     private String rutaArchivo;
 
-    // Vacio, para poder usar desdeLineaCSV al cargar
     public Documento() {
     }
 
@@ -37,7 +31,6 @@ public class Documento implements Persistible {
     public void setFechaRegistro(String fechaRegistro) { this.fechaRegistro = fechaRegistro; }
     public void setRutaArchivo(String rutaArchivo) { this.rutaArchivo = limpiar(rutaArchivo); }
 
-    // El separador del CSV es ';', asi que no puede aparecer en la ruta
     private String limpiar(String texto) {
         return texto == null ? "" : texto.trim().replace(";", ",");
     }

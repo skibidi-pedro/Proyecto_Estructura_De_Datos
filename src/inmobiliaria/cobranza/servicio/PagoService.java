@@ -11,39 +11,36 @@ import inmobiliaria.nucleo.historial.Historial;
 import inmobiliaria.nucleo.persistencia.GestorCSV;
 import inmobiliaria.nucleo.persistencia.Persistible;
 
-/**
- * Registro de pagos y emision de recibos (2.5).
- *
- * Guarda las cuotas, los pagos y los recibos. Recibe el Contrato como
- * parametro (igual que ContratoService recibe datos de otros modulos), asi
- * no depende de ContratoService.
- *
- * Responsable: Integrante 3 - Pucho Lizana Pedro Eduardo Mar
- * Reglas: RN-07, RN-09, RN-10
- */
 public class PagoService {
-    private static final String ARCHIVO_CUOTAS = "cuotas.csv";
-    private static final String ARCHIVO_PAGOS = "pagos.csv";
-    private static final String ARCHIVO_RECIBOS = "recibos.csv";
+    private static final String ARCHIVO_CUOTAS = "cuotas.txt";
+    private static final String ARCHIVO_PAGOS = "pagos.txt";
+    private static final String ARCHIVO_RECIBOS = "recibos.txt";
 
     private ListaSimple<Cuota> cuotas = new ListaSimple<>();
     private ListaSimple<Pago> pagos = new ListaSimple<>();
     private ListaSimple<Recibo> recibos = new ListaSimple<>();
-    private int ultimoRecibo = 0;      // el siguiente recibo es ultimoRecibo + 1 (RN-10)
+    private int ultimoRecibo = 0;
     private Historial historial;
 
     public PagoService(Historial historial) {
         this.historial = historial;
     }
 
-    // ---------- Generar cuotas (RN-07): al activar el contrato ----------
+    public void validarGeneracionCuotas(Contrato c) {
+        if (c == null || c.getFechaInicio() == null || c.getFechaFin() == null
+                || c.getDiaPago() < 1 || c.getDiaPago() > 28
+                || !Double.isFinite(c.getRentaMensual()) || c.getRentaMensual() <= 0
+                || !Double.isFinite(c.getGarantia()) || c.getGarantia() < 0)
+            throw new IllegalArgumentException("El contrato tiene datos invalidos para generar cuotas");
+        if (!cuotasDe(c.getNumero()).estaVacia())
+            throw new IllegalArgumentException("El contrato " + c.getNumero() + " ya tiene cuotas");
+    }
+
     public ListaSimple<Cuota> generarCuotas(Contrato c) {
         if (c.getEstado() != EstadoContrato.VIGENTE)
             throw new IllegalArgumentException("Solo se generan cuotas de un contrato vigente");
-        if (!cuotasDe(c.getNumero()).estaVacia())
-            throw new IllegalArgumentException("El contrato " + c.getNumero() + " ya tiene cuotas");
+        validarGeneracionCuotas(c);
 
-        // Cuota 0 = garantia (si el contrato la tiene), vence el dia que empieza el contrato
         ListaSimple<Cuota> nuevas = new ListaSimple<>();
         if (c.getGarantia() > 0)
             nuevas.agregar(new Cuota(c.getNumero(), Cuota.NUMERO_GARANTIA, c.getFechaInicio(), c.getGarantia()));
@@ -56,12 +53,17 @@ public class PagoService {
         return nuevas;
     }
 
-    // Al renovar: cuotas del periodo nuevo. fechaFinAnterior es la fecha fin ANTES de renovar.
     public ListaSimple<Cuota> generarCuotasRenovacion(Contrato c, LocalDate fechaFinAnterior) {
         if (c.getEstado() != EstadoContrato.VIGENTE)
             throw new IllegalArgumentException("Solo se generan cuotas de un contrato vigente");
 
-        int siguiente = ultimoNumeroDeCuota(c.getNumero()) + 1;   // la cuota 0 (garantia) no cuenta
+        if (fechaFinAnterior == null || !fechaFinAnterior.isBefore(c.getFechaFin()))
+            throw new IllegalArgumentException("Periodo de renovacion invalido");
+        for (Cuota existente : cuotasDe(c.getNumero())) {
+            if (!existente.esGarantia() && existente.getVencimiento().isAfter(fechaFinAnterior))
+                throw new IllegalArgumentException("Ya existen cuotas del periodo renovado");
+        }
+        int siguiente = ultimoNumeroDeCuota(c.getNumero()) + 1;
         ListaSimple<Cuota> nuevas = GeneradorCuotas.generar(c, fechaFinAnterior, siguiente);
         agregarCuotas(nuevas);
         historial.registrarOperacion("Cuotas de renovacion generadas: contrato " + c.getNumero()
@@ -84,7 +86,6 @@ public class PagoService {
         }
     }
 
-    // ---------- Registrar pago total o parcial y emitir recibo (RN-09, RN-10) ----------
     public Recibo registrarPago(String numeroContrato, int numeroCuota, double monto, LocalDate fecha) {
         Cuota cuota = buscarCuota(numeroContrato, numeroCuota);
         if (cuota == null)
@@ -95,28 +96,28 @@ public class PagoService {
         if (cuota.estaPagada())
             throw new IllegalArgumentException("La cuota ya esta pagada");
 
+        if (!Double.isFinite(monto))
+            throw new IllegalArgumentException("El monto del pago debe ser un numero finito");
         monto = Math.round(monto * 100.0) / 100.0;
-        if (monto <= 0)                                                // RN-09
+        if (monto <= 0)
             throw new IllegalArgumentException("El monto del pago debe ser mayor a cero");
-        if (monto > cuota.getSaldo())                                  // RN-09
+        if (monto > cuota.getSaldo())
             throw new IllegalArgumentException("El pago de S/ " + monto
                     + " supera el saldo de la cuota, S/ " + cuota.getSaldo());
 
+        double total = Math.round((monto + MoraService.recargoDelAbono(cuota, monto, fecha)) * 100.0) / 100.0;
         cuota.aplicarPago(monto);
-        ultimoRecibo++;                                                // RN-10: correlativo
+        ultimoRecibo++;
         Recibo recibo = new Recibo(ultimoRecibo, numeroContrato, numeroCuota, fecha,
-                monto, cuota.getSaldo());
+                total, cuota.getSaldo());
         recibos.agregar(recibo);
-        pagos.agregar(new Pago(numeroContrato, numeroCuota, fecha, monto, ultimoRecibo));
+        pagos.agregar(new Pago(numeroContrato, numeroCuota, fecha, total, ultimoRecibo));
 
         historial.registrarOperacion("Pago registrado: contrato " + numeroContrato + " cuota "
-                + numeroCuota + " S/ " + monto + " (" + recibo.getCodigo() + ")");
+                + numeroCuota + " S/ " + total + " (" + recibo.getCodigo() + ")");
         return recibo;
     }
 
-    // ---------- Eliminar todo el registro de cuotas de un contrato (al eliminar el contrato) ----------
-    // Borra sus cuotas (garantia incluida), sus pagos y sus recibos con los comprobantes anexados.
-    // Devuelve cuantas cuotas se eliminaron.
     public int eliminarCuotas(String numeroContrato) {
         ListaSimple<Cuota> quedanCuotas = new ListaSimple<>();
         int borradas = 0;
@@ -145,7 +146,6 @@ public class PagoService {
         return borradas;
     }
 
-    // ---------- Consultas ----------
     public Cuota buscarCuota(String numeroContrato, int numeroCuota) {
         for (int i = 0; i < cuotas.getTamano(); i++) {
             Cuota c = cuotas.obtener(i);
@@ -172,8 +172,6 @@ public class PagoService {
         return resultado;
     }
 
-    // Anexa (o reemplaza) el comprobante de pago de un recibo: foto, PDF o Word.
-    // Se copia a data/archivos/recibos/Recibo-000001.<ext>. El monto y el saldo no cambian (RN-10).
     public Recibo anexarComprobante(int numeroRecibo, java.io.File origen) {
         Recibo r = buscarRecibo(numeroRecibo);
         if (r == null) throw new IllegalArgumentException("No existe el recibo " + numeroRecibo);
@@ -192,7 +190,6 @@ public class PagoService {
         return null;
     }
 
-    // Suma de los saldos de las cuotas de RENTA del contrato (sin la garantia ni el recargo por mora)
     public double deudaPendiente(String numeroContrato) {
         double total = 0;
         ListaSimple<Cuota> lista = cuotasDe(numeroContrato);
@@ -202,14 +199,11 @@ public class PagoService {
         return Math.round(total * 100.0) / 100.0;
     }
 
-    // Lo que falta pagar de la garantia (0 si no tiene o ya la pago)
     public double garantiaPendiente(String numeroContrato) {
         Cuota g = buscarCuota(numeroContrato, Cuota.NUMERO_GARANTIA);
         return g == null ? 0 : g.getSaldo();
     }
 
-    // Lo que el inquilino ya entrego como garantia. Los contratos activados antes de que existiera la
-    // cuota 0 no la tienen: se toma la garantia del contrato como entregada.
     public double garantiaPagada(Contrato c) {
         Cuota g = buscarCuota(c.getNumero(), Cuota.NUMERO_GARANTIA);
         if (g == null) return c.getGarantia();
@@ -220,7 +214,6 @@ public class PagoService {
     public ListaSimple<Pago> listarPagos() { return pagos; }
     public ListaSimple<Recibo> listarRecibos() { return recibos; }
 
-    // ---------- Persistencia (cuotas.csv, pagos.csv, recibos.csv) ----------
     public void cargar() {
         ListaSimple<String> lineas = new ListaSimple<>();
         GestorCSV.cargar(ARCHIVO_CUOTAS, lineas);
@@ -244,7 +237,7 @@ public class PagoService {
             Recibo r = new Recibo();
             r.desdeLineaCSV(lineas.obtener(i));
             recibos.agregar(r);
-            if (r.getNumero() > ultimoRecibo) ultimoRecibo = r.getNumero();   // sigue la numeracion
+            if (r.getNumero() > ultimoRecibo) ultimoRecibo = r.getNumero();
         }
     }
 

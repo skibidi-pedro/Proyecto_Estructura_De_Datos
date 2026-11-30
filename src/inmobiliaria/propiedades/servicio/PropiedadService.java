@@ -13,16 +13,6 @@ import inmobiliaria.propiedades.modelo.Propietario;
 import inmobiliaria.propiedades.modelo.TipoUnidad;
 import inmobiliaria.propiedades.modelo.Unidad;
 
-/**
- * CRUD de propietarios, edificios y unidades; busqueda por codigo, direccion, tipo, precio o estado (2.1).
- *
- * Se usan dos estructuras a la vez:
- *  - un AVL por cada entidad, para buscar por codigo en O(log n) y listar ordenado;
- *  - un arbol general (Propietario > Edificio > Unidad) para saber que cuelga de que.
- *
- * Responsable: Integrante 2 - Zavaleta Calderon Steven Jack
- * Reglas: RN-01, RN-02
- */
 public class PropiedadService {
     private ArbolAVL<String, Propietario> propietarios = new ArbolAVL<>();
     private ArbolAVL<String, Edificio> edificios = new ArbolAVL<>();
@@ -34,14 +24,11 @@ public class PropiedadService {
         this.historial = historial;
     }
 
-    // =====================================================
-    //  PROPIETARIOS
-    // =====================================================
     public Propietario registrarPropietario(String codigo, String nombre) {
         if (!Validador.esTextoValido(codigo) || !Validador.esTextoValido(nombre))
             throw new IllegalArgumentException("Codigo y nombre del propietario son obligatorios");
         codigo = codigo.trim();
-        if (propietarios.buscar(codigo) != null)                       // RN-01
+        if (propietarios.buscar(codigo) != null)
             throw new IllegalArgumentException("Ya existe el propietario " + codigo);
 
         Propietario p = new Propietario(codigo, nombre);
@@ -75,9 +62,6 @@ public class PropiedadService {
         return propietarios.enOrden();
     }
 
-    // =====================================================
-    //  EDIFICIOS
-    // =====================================================
     public Edificio registrarEdificio(String codigoPropietario, String codigo,
                                       String nombre, String direccion) {
         Propietario p = buscarPropietarioObligatorio(codigoPropietario);
@@ -101,6 +85,9 @@ public class PropiedadService {
         Edificio e = buscarEdificioObligatorio(codigo);
         e.setNombre(nuevoNombre);
         e.setDireccion(nuevaDireccion);
+        for (Unidad unidad : unidadesDe(e.getCodigo())) {
+            unidad.setDireccion(e.getDireccion());
+        }
         historial.registrarOperacion("Edificio modificado: " + codigo);
     }
 
@@ -131,42 +118,43 @@ public class PropiedadService {
         return resultado;
     }
 
-    // =====================================================
-    //  UNIDADES
-    // =====================================================
-    public Unidad registrarUnidad(String codigoEdificio, String codigo, String direccion,
+    public Unidad registrarUnidad(String codigoEdificio, String codigo, String nombre,
                                   TipoUnidad tipo, double precio, EstadoUnidad estadoInicial) {
         Edificio e = buscarEdificioObligatorio(codigoEdificio);
-        if (!Validador.esTextoValido(codigo) || !Validador.esTextoValido(direccion))
-            throw new IllegalArgumentException("Codigo y direccion de la unidad son obligatorios");
+        if (!Validador.esTextoValido(codigo))
+            throw new IllegalArgumentException("El codigo de la unidad es obligatorio");
+        if (!Validador.esTextoValido(nombre))
+            throw new IllegalArgumentException("El nombre de la unidad es obligatorio");
         if (tipo == null || estadoInicial == null)
             throw new IllegalArgumentException("Falta el tipo o el estado de la unidad");
         if (!Validador.esMontoValido(precio))
             throw new IllegalArgumentException("El precio debe ser mayor a cero");
         codigo = codigo.trim();
-        if (unidades.buscar(codigo) != null)                           // RN-01
+        if (unidades.buscar(codigo) != null)
             throw new IllegalArgumentException("Ya existe la unidad " + codigo);
 
-        Unidad u = new Unidad(codigo, e.getCodigo(), direccion, tipo, precio, estadoInicial);
+        Unidad u = new Unidad(codigo, e.getCodigo(), e.getDireccion(), tipo, precio, estadoInicial);
+        u.setNombre(nombre);
         unidades.insertar(codigo, u);
         jerarquia.agregar(e, u);
         historial.registrarOperacion("Unidad registrada: " + codigo);
         return u;
     }
 
-    public void modificarUnidad(String codigo, String nuevaDireccion, TipoUnidad nuevoTipo, double nuevoPrecio) {
-        if (!Validador.esTextoValido(nuevaDireccion) || nuevoTipo == null)
-            throw new IllegalArgumentException("Direccion y tipo son obligatorios");
+    public void modificarUnidad(String codigo, String nuevoNombre, TipoUnidad nuevoTipo, double nuevoPrecio) {
+        if (!Validador.esTextoValido(nuevoNombre))
+            throw new IllegalArgumentException("El nombre de la unidad es obligatorio");
+        if (nuevoTipo == null)
+            throw new IllegalArgumentException("El tipo es obligatorio");
         if (!Validador.esMontoValido(nuevoPrecio))
             throw new IllegalArgumentException("El precio debe ser mayor a cero");
         Unidad u = buscarUnidadObligatoria(codigo);
-        u.setDireccion(nuevaDireccion);
+        u.setNombre(nuevoNombre);
         u.setTipo(nuevoTipo);
         u.setPrecio(nuevoPrecio);
         historial.registrarOperacion("Unidad modificada: " + codigo);
     }
 
-    // Lo usa el modulo de contratos: ALQUILADA al activar, NO_ALQUILADA al finalizar
     public void cambiarEstadoUnidad(String codigo, EstadoUnidad nuevoEstado) {
         if (nuevoEstado == null)
             throw new IllegalArgumentException("Falta el estado");
@@ -187,7 +175,6 @@ public class PropiedadService {
         return unidades.buscar(codigo);
     }
 
-    // RN-02: solo las unidades NO ALQUILADAS pueden recibir un contrato nuevo
     public boolean unidadDisponible(String codigo) {
         Unidad u = unidades.buscar(codigo);
         return u != null && u.getEstado() == EstadoUnidad.NO_ALQUILADA;
@@ -219,9 +206,6 @@ public class PropiedadService {
         return resultado;
     }
 
-    // =====================================================
-    //  BUSQUEDAS DE UNIDADES (direccion, tipo, precio, estado)
-    // =====================================================
     public ListaSimple<Unidad> buscarPorDireccion(String texto) {
         ListaSimple<Unidad> resultado = new ListaSimple<>();
         ListaSimple<Unidad> todas = unidades.enOrden();
@@ -251,7 +235,6 @@ public class PropiedadService {
         return resultado;
     }
 
-    // Unidades con precio entre min y max (inclusive)
     public ListaSimple<Unidad> buscarPorPrecio(double min, double max) {
         ListaSimple<Unidad> resultado = new ListaSimple<>();
         ListaSimple<Unidad> todas = unidades.enOrden();
@@ -262,12 +245,9 @@ public class PropiedadService {
         return resultado;
     }
 
-    // =====================================================
-    //  PERSISTENCIA (propietarios.csv, edificios.csv, unidades.csv)
-    // =====================================================
     public void cargar() {
         ListaSimple<String> lineas = new ListaSimple<>();
-        GestorCSV.cargar("propietarios.csv", lineas);
+        GestorCSV.cargar("propietarios.txt", lineas);
         for (int i = 0; i < lineas.getTamano(); i++) {
             Propietario p = new Propietario();
             p.desdeLineaCSV(lineas.obtener(i));
@@ -276,35 +256,35 @@ public class PropiedadService {
         }
 
         lineas = new ListaSimple<>();
-        GestorCSV.cargar("edificios.csv", lineas);
+        GestorCSV.cargar("edificios.txt", lineas);
         for (int i = 0; i < lineas.getTamano(); i++) {
             Edificio e = new Edificio();
             e.desdeLineaCSV(lineas.obtener(i));
             Propietario p = propietarios.buscar(e.getCodigoPropietario());
-            if (p == null) continue;               // linea huerfana, la ignoro
+            if (p == null) continue;
             edificios.insertar(e.getCodigo(), e);
             jerarquia.agregar(p, e);
         }
 
         lineas = new ListaSimple<>();
-        GestorCSV.cargar("unidades.csv", lineas);
+        GestorCSV.cargar("unidades.txt", lineas);
         for (int i = 0; i < lineas.getTamano(); i++) {
             Unidad u = new Unidad();
             u.desdeLineaCSV(lineas.obtener(i));
             Edificio e = edificios.buscar(u.getCodigoEdificio());
             if (e == null) continue;
+            u.setDireccion(e.getDireccion());
             unidades.insertar(u.getCodigo(), u);
             jerarquia.agregar(e, u);
         }
     }
 
     public void guardar() {
-        guardarLista("propietarios.csv", propietarios.enOrden());
-        guardarLista("edificios.csv", edificios.enOrden());
-        guardarLista("unidades.csv", unidades.enOrden());
+        guardarLista("propietarios.txt", propietarios.enOrden());
+        guardarLista("edificios.txt", edificios.enOrden());
+        guardarLista("unidades.txt", unidades.enOrden());
     }
 
-    // GestorCSV pide ListaSimple<Persistible>, asi que copio
     private <T extends Persistible> void guardarLista(String archivo, ListaSimple<T> origen) {
         ListaSimple<Persistible> lista = new ListaSimple<>();
         for (int i = 0; i < origen.getTamano(); i++) {
@@ -313,7 +293,6 @@ public class PropiedadService {
         GestorCSV.guardar(archivo, lista);
     }
 
-    // =====================================================
     private Propietario buscarPropietarioObligatorio(String codigo) {
         Propietario p = (codigo == null) ? null : propietarios.buscar(codigo.trim());
         if (p == null) throw new IllegalArgumentException("No existe el propietario " + codigo);

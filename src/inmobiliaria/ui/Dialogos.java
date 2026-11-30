@@ -42,12 +42,6 @@ import javax.swing.table.DefaultTableModel;
 import inmobiliaria.nucleo.util.Archivos;
 import inmobiliaria.nucleo.util.Fechas;
 
-/**
- * Utilidades de Swing compartidas por los paneles: mensajes, formularios,
- * lectura de campos con validacion y tablas de solo lectura.
- * Los metodos de lectura lanzan IllegalArgumentException con un mensaje
- * entendible, igual que los servicios, para que los paneles las capturen juntas.
- */
 public class Dialogos {
 
     public static void error(Component padre, String mensaje) {
@@ -63,7 +57,6 @@ public class Dialogos {
                 == JOptionPane.YES_OPTION;
     }
 
-    // Formulario de etiqueta + campo por fila. Devuelve true si se pulso Aceptar.
     public static boolean formulario(Component padre, String titulo, String[] etiquetas, JComponent[] campos) {
         JPanel p = new JPanel(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
@@ -84,10 +77,12 @@ public class Dialogos {
         return new JTextField(inicial, 18);
     }
 
-    // ---------- Lectura validada de campos ----------
     public static double numero(JTextField campo, String nombre) {
         try {
-            return Double.parseDouble(campo.getText().trim().replace(',', '.'));
+            double valor = Double.parseDouble(campo.getText().trim().replace(',', '.'));
+            if (!Double.isFinite(valor))
+                throw new IllegalArgumentException(nombre + " debe ser un número finito");
+            return valor;
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("\"" + nombre + "\" debe ser un numero");
         }
@@ -112,27 +107,22 @@ public class Dialogos {
         return String.format(Locale.US, "%.2f", valor);
     }
 
-    // ---------- Tablas ----------
     public static DefaultTableModel modelo(String... columnas) {
         return new DefaultTableModel(columnas, 0) {
             @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
     }
 
-    // Colores de resaltado (tonos claros): verde = bien / pagado, amarillo = falta o atrasado, rojo = inactivo
     public static final Color VERDE = new Color(198, 239, 206);
     public static final Color AMARILLO = new Color(255, 235, 132);
     public static final Color ROJO = new Color(255, 199, 206);
     public static final Color NARANJA = new Color(255, 204, 153);
 
-    // Gradiente de rojos segun los dias de atraso: rosado claro al empezar la mora, rojo fuerte a los 45 dias o mas
     public static Color rojoPorDias(int dias) {
         double t = Math.max(0, Math.min(1, dias / 45.0));
         return new Color(255, (int) Math.round(205 - 135 * t), (int) Math.round(205 - 135 * t));
     }
 
-    // Pinta celdas de la tabla. El criterio recibe (fila del MODELO, columna del MODELO) y devuelve
-    // el color, o null para dejar la celda como esta. La fila seleccionada conserva su color de seleccion.
     public static void colorear(JTable tabla, BiFunction<Integer, Integer, Color> criterio) {
         tabla.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
@@ -155,9 +145,6 @@ public class Dialogos {
         return t;
     }
 
-    // ---------- Busqueda y filtros ----------
-    // Deja visibles solo las filas (indice del MODELO) para las que 'visible' da true.
-    // Instala el ordenador de la tabla la primera vez: asi tambien se puede ordenar por columna.
     @SuppressWarnings("unchecked")
     public static void filtrar(JTable tabla, Predicate<Integer> visible) {
         TableRowSorter<TableModel> sorter;
@@ -175,20 +162,23 @@ public class Dialogos {
         });
     }
 
-    // Campo de busqueda: filtra mientras se escribe, sin distinguir mayusculas, en las columnas
-    // visibles y, si se da, en un texto extra de la fila (p. ej. el nombre del arrendatario).
+    private static String textoBusqueda(String texto) {
+        return texto.toLowerCase(Locale.ROOT).replace('á', 'a').replace('é', 'e')
+                .replace('í', 'i').replace('ó', 'o').replace('ú', 'u').replace('ü', 'u');
+    }
+
     public static JTextField campoBusqueda(JTable tabla, Function<Integer, String> extra) {
         JTextField campo = new JTextField(14);
         Runnable aplicar = () -> {
-            String q = campo.getText().trim().toLowerCase(Locale.ROOT);
+            String q = textoBusqueda(campo.getText().trim());
             filtrar(tabla, fila -> {
                 if (q.isEmpty()) return true;
                 TableModel m = tabla.getModel();
                 for (int vc = 0; vc < tabla.getColumnCount(); vc++) {
                     Object v = m.getValueAt(fila, tabla.convertColumnIndexToModel(vc));
-                    if (String.valueOf(v).toLowerCase(Locale.ROOT).contains(q)) return true;
+                    if (textoBusqueda(String.valueOf(v)).contains(q)) return true;
                 }
-                return extra != null && extra.apply(fila).toLowerCase(Locale.ROOT).contains(q);
+                return extra != null && textoBusqueda(extra.apply(fila)).contains(q);
             });
         };
         campo.getDocument().addDocumentListener(new DocumentListener() {
@@ -199,7 +189,6 @@ public class Dialogos {
         return campo;
     }
 
-    // Barra con "Buscar:" y su campo, lista para ponerla arriba de una tabla
     public static JPanel barraBusqueda(String titulo, JTable tabla, Function<Integer, String> extra) {
         JPanel barra = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
         barra.add(new JLabel(titulo));
@@ -208,18 +197,15 @@ public class Dialogos {
         return barra;
     }
 
-    // Valor de la fila seleccionada en la columna del MODELO (sirve aunque la columna este oculta), o null
     public static Object seleccionado(JTable tabla, int columna) {
         int fila = tabla.getSelectedRow();
         return fila < 0 ? null : tabla.getModel().getValueAt(tabla.convertRowIndexToModel(fila), columna);
     }
 
-    // Oculta una columna de la vista pero sigue en el modelo (para codigos que el usuario no ve)
     public static void ocultarColumna(JTable tabla, int columna) {
         tabla.removeColumn(tabla.getColumnModel().getColumn(columna));
     }
 
-    // Vuelca las filas al modelo SOLO si cambiaron, y vuelve a seleccionar la fila (por la columna 0)
     public static void poblar(JTable tabla, DefaultTableModel modelo, List<Object[]> filas) {
         if (modelo.getRowCount() == filas.size()) {
             boolean igual = true;
@@ -236,15 +222,13 @@ public class Dialogos {
         if (clave == null) return;
         for (int i = 0; i < modelo.getRowCount(); i++) {
             if (clave.equals(modelo.getValueAt(i, 0))) {
-                int v = tabla.convertRowIndexToView(i);   // -1 si el filtro la oculta
+                int v = tabla.convertRowIndexToView(i);
                 if (v >= 0) tabla.setRowSelectionInterval(v, v);
                 break;
             }
         }
     }
 
-    // ---------- Archivos adjuntos ----------
-    // Cuadro para elegir un archivo (PDF, Word o imagen). Devuelve null si se cancela.
     public static File elegirArchivo(Component padre) {
         JFileChooser fc = new JFileChooser();
         fc.setFileFilter(new FileNameExtensionFilter(
@@ -252,7 +236,6 @@ public class Dialogos {
         return fc.showOpenDialog(padre) == JFileChooser.APPROVE_OPTION ? fc.getSelectedFile() : null;
     }
 
-    // Campo de solo lectura + boton "Examinar..."; la ruta elegida queda en 'destino'
     public static JPanel campoArchivo(Component padre, JTextField destino) {
         destino.setEditable(false);
         JButton examinar = new JButton("Examinar...");
@@ -266,7 +249,6 @@ public class Dialogos {
         return p;
     }
 
-    // Doble clic sobre una fila de la tabla (el dato se lee despues con seleccionado())
     public static void alDobleClick(JTable tabla, Runnable accion) {
         tabla.addMouseListener(new MouseAdapter() {
             @Override public void mouseClicked(MouseEvent e) {
@@ -275,14 +257,9 @@ public class Dialogos {
         });
     }
 
-    // ---------- Refresco automatico ----------
-    // Llama a accion cada segundo mientras el panel este visible; se detiene cuando el panel
-    // se oculta (al cerrar el modulo o cambiar a otro).
-    // Como poblar() no toca la tabla si nada cambio, el costo es leer los datos una vez por segundo.
     public static void autoRefrescar(JComponent panel, Runnable accion) {
         Timer t = new Timer(1000, e -> refrescarSeguro(accion));
-        // El panel se conserva entre aperturas del modulo (MenuPrincipal), asi que el timer corre solo
-        // mientras se ve: al mostrarse refresca de inmediato y al ocultarse se detiene.
+
         panel.addHierarchyListener(e -> {
             if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
             if (panel.isShowing()) {
@@ -298,11 +275,10 @@ public class Dialogos {
         try {
             accion.run();
         } catch (RuntimeException ex) {
-            // un dato pudo cambiar a medio refresco (p. ej. una baja): el siguiente tick reintenta
+
         }
     }
 
-    // ---------- Textos sin codigos ----------
     @SuppressWarnings("unchecked")
     public static <T> void mostrarComo(JComboBox<T> combo, Function<T, String> texto) {
         combo.setRenderer(new DefaultListCellRenderer() {

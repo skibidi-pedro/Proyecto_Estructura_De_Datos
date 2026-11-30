@@ -14,14 +14,6 @@ import inmobiliaria.propiedades.modelo.EstadoUnidad;
 import inmobiliaria.propiedades.modelo.Unidad;
 import inmobiliaria.propiedades.servicio.PropiedadService;
 
-/**
- * Reportes de ingresos, morosidad y ocupacion.
- *
- * Cada reporte devuelve el texto listo para mostrar. Los totales numericos
- * tambien estan disponibles por separado.
- *
- * Responsable: Integrante 3 - Pucho Lizana Pedro Eduardo Mar
- */
 public class ReporteService {
     private ContratoService contratos;
     private PagoService pagos;
@@ -36,19 +28,17 @@ public class ReporteService {
         this.propiedades = propiedades;
     }
 
-    // ---------- Ingresos: pagos cobrados entre dos fechas (inclusive) ----------
     public double totalIngresos(LocalDate desde, LocalDate hasta) {
         double total = 0;
         ListaSimple<Pago> lista = pagos.listarPagos();
         for (int i = 0; i < lista.getTamano(); i++) {
             Pago p = lista.obtener(i);
-            if (p.getNumeroCuota() == Cuota.NUMERO_GARANTIA) continue;   // la garantia es un deposito, no ingreso
+            if (p.getNumeroCuota() == Cuota.NUMERO_GARANTIA) continue;
             if (!p.getFecha().isBefore(desde) && !p.getFecha().isAfter(hasta)) total += p.getMonto();
         }
         return Math.round(total * 100.0) / 100.0;
     }
 
-    // Garantias cobradas en el periodo; se informan aparte porque se devuelven al terminar el contrato
     public double garantiasRecibidas(LocalDate desde, LocalDate hasta) {
         double total = 0;
         ListaSimple<Pago> lista = pagos.listarPagos();
@@ -92,7 +82,6 @@ public class ReporteService {
         return sb.toString();
     }
 
-    // ---------- Morosidad: contratos con cuotas en mora ----------
     public String reporteMorosidad(LocalDate hoy) {
         StringBuilder sb = new StringBuilder();
         sb.append("REPORTE DE MOROSIDAD al ").append(Fechas.convertirAString(hoy)).append("\n");
@@ -123,7 +112,6 @@ public class ReporteService {
         return sb.toString();
     }
 
-    // ---------- Ocupacion: unidades por estado ----------
     public String reporteOcupacion() {
         int alquiladas = 0;
         ListaSimple<Unidad> lista = propiedades.listarUnidades();
@@ -140,7 +128,6 @@ public class ReporteService {
                 + String.format(Locale.US, "OCUPACION: %.1f%%", porcentaje);
     }
 
-    // ---------- Exportar a CSV (separador ';', se abre en Excel) ----------
     private static String celda(Object valor) {
         String t = String.valueOf(valor);
         return t.contains(";") || t.contains("\"") || t.contains("\n") ? "\"" + t.replace("\"", "\"\"") + "\"" : t;

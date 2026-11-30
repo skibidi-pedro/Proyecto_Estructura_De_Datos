@@ -31,14 +31,6 @@ import inmobiliaria.propiedades.modelo.Edificio;
 import inmobiliaria.propiedades.modelo.Unidad;
 import inmobiliaria.propiedades.servicio.PropiedadService;
 
-/**
- * Cobro de rentas y mora (2.5) de la propiedad seleccionada: cuotas de un contrato (la primera fila,
- * "Garantia", es la cuota 0: el deposito que se cobra al empezar el contrato),
- * pagos totales o parciales, recibos, dias de atraso, recargo y si el arrendatario es moroso.
- * Usa PagoService y MoraService (Integrante 3).
- * Es un panel que MenuPrincipal muestra a la derecha de la ventana, con refresco automatico cada segundo;
- * no se muestran codigos.
- */
 public class PanelCobranza extends JPanel {
     private final ContratoService contratos;
     private final PagoService pagos;
@@ -53,7 +45,7 @@ public class PanelCobranza extends JPanel {
     private final JComboBox<String> filtroEstado = new JComboBox<>(
             new String[] { "Todos", "Garantia", "Pendiente", "Vencida", "EN MORA", "Pagada" });
     private final JLabel resumen = new JLabel(" ");
-    private boolean ajustandoCombo = false;   // evita refrescar dos veces al reconstruir el combo
+    private boolean ajustandoCombo = false;
 
     public PanelCobranza(ContratoService contratos, PagoService pagos, MoraService mora,
                          PropiedadService propiedades, Edificio edificio) {
@@ -75,8 +67,7 @@ public class PanelCobranza extends JPanel {
         add(norte, BorderLayout.NORTH);
 
         JPanel centro = new JPanel(new BorderLayout(4, 4));
-        // Fila: verde si esta pagada, amarilla si esta atrasada. En mora, el estado va en rojo y los dias
-        // de atraso en un gradiente de rojos (rojo fuerte desde los 45 dias).
+
         Dialogos.colorear(tabla, (fila, col) -> {
             String e = String.valueOf(modelo.getValueAt(fila, 4));
             if (e.equals("Pagada")) return Dialogos.VERDE;
@@ -105,7 +96,7 @@ public class PanelCobranza extends JPanel {
         sincronizarContratos();
         comboContratos.addActionListener(e -> {
             if (ajustandoCombo) return;
-            tabla.clearSelection();   // la fila elegida era de otro contrato
+            tabla.clearSelection();
             refrescar();
         });
         refrescar();
@@ -129,14 +120,11 @@ public class PanelCobranza extends JPanel {
         return u == null ? "(unidad dada de baja)" : u.getDireccion();
     }
 
-    // Boton y timer: primero la lista de contratos (puede haber activaciones nuevas) y luego la tabla
     private void actualizar() {
         sincronizarContratos();
         refrescar();
     }
 
-    // Solo contratos activados (con cuotas): los pendientes todavia no cobran.
-    // Si la lista no cambio no se toca el combo; si cambio, se conserva el contrato elegido.
     private void sincronizarContratos() {
         List<Contrato> nuevos = new ArrayList<>();
         ListaSimple<Contrato> lista = contratos.listar();
@@ -158,7 +146,6 @@ public class PanelCobranza extends JPanel {
         ajustandoCombo = false;
     }
 
-    // Recibo sin codigo: fecha, cuota, pagado y saldo
     private String textoRecibo(Recibo r) {
         return Fechas.convertirAString(r.getFecha()) + " | " + concepto(r.getNumeroCuota())
                 + " | pagado S/ " + Dialogos.dinero(r.getMontoPagado())
@@ -166,7 +153,6 @@ public class PanelCobranza extends JPanel {
                 + (r.getComprobante().isEmpty() ? "" : " | comprobante " + Archivos.nombre(r.getComprobante()));
     }
 
-    // La cuota 0 es la garantia
     private String concepto(int numeroCuota) {
         return numeroCuota == Cuota.NUMERO_GARANTIA ? "garantia" : "cuota " + numeroCuota;
     }
@@ -208,8 +194,6 @@ public class PanelCobranza extends JPanel {
                 + "   |   Gracia: " + MoraService.DIAS_GRACIA + " dias, recargo " + MoraService.PORCENTAJE_RECARGO + "%");
     }
 
-    // ---------- Registrar pago total o parcial y emitir recibo (RN-09, RN-10) ----------
-    // Muestra solo las cuotas del estado elegido
     private void filtrarPorEstado() {
         String f = (String) filtroEstado.getSelectedItem();
         Dialogos.filtrar(tabla, fila -> f.equals("Todos")
@@ -233,13 +217,21 @@ public class PanelCobranza extends JPanel {
         JTextField fecha = Dialogos.texto(Fechas.convertirAString(hoy()));
         JTextField comprobante = Dialogos.texto("");
         if (!Dialogos.formulario(this, cuota.esGarantia() ? "Pago de la garantia" : "Pago de la cuota " + cuota.getNumero(),
-                new String[] { cuota.esGarantia() ? "Saldo de la garantia (S/)" : "Saldo de la cuota (S/)", "Monto a pagar (S/)", "Fecha (AAAA-MM-DD)",
+                new String[] { cuota.esGarantia() ? "Saldo de la garantia (S/)" : "Saldo de la cuota (S/)", "Abono al saldo, antes de mora (S/)", "Fecha (AAAA-MM-DD)",
                         "Comprobante (foto o PDF, opcional)" },
                 new JComponent[] { soloLectura(Dialogos.dinero(cuota.getSaldo())), monto, fecha,
                         Dialogos.campoArchivo(this, comprobante) })) return;
         try {
-            Recibo r = pagos.registrarPago(c.getNumero(), cuota.getNumero(),
-                    Dialogos.numero(monto, "Monto"), Dialogos.fecha(fecha, "Fecha"));
+            double abono = Dialogos.numero(monto, "Monto");
+            LocalDate fechaPago = Dialogos.fecha(fecha, "Fecha");
+            if (!Double.isFinite(abono) || abono <= 0 || abono > cuota.getSaldo())
+                throw new IllegalArgumentException("El abono debe ser positivo y no superar el saldo.");
+            abono = Math.round(abono * 100.0) / 100.0;
+            double recargo = MoraService.recargoDelAbono(cuota, abono, fechaPago);
+            if (recargo > 0 && !Dialogos.confirmar(this, "Confirmar cobro",
+                    "Abono: S/ " + Dialogos.dinero(abono) + "\nMora: S/ " + Dialogos.dinero(recargo)
+                    + "\nTotal a cobrar: S/ " + Dialogos.dinero(abono + recargo))) return;
+            Recibo r = pagos.registrarPago(c.getNumero(), cuota.getNumero(), abono, fechaPago);
             String aviso = "";
             if (!comprobante.getText().isEmpty()) {
                 try {
@@ -256,7 +248,6 @@ public class PanelCobranza extends JPanel {
         }
     }
 
-    // ---------- Recibos del contrato: doble clic en una fila abre el comprobante ----------
     private void verRecibos() {
         Contrato c = (Contrato) comboContratos.getSelectedItem();
         if (c == null) {

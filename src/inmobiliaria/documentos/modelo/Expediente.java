@@ -2,12 +2,6 @@ package inmobiliaria.documentos.modelo;
 
 import inmobiliaria.nucleo.estructuras.ListaSimple;
 
-/**
- * Expediente de un arrendatario: su documento de identidad (archivo anexado).
- *
- * Responsable: Integrante 2 - Zavaleta Calderon Steven Jack
- * Reglas: RN-06
- */
 public class Expediente {
     private String documentoIdentidadArrendatario;
     private ListaSimple<Documento> documentosRequeridos;
@@ -25,7 +19,6 @@ public class Expediente {
         documentosRequeridos.agregar(doc);
     }
 
-    // Un expediente tiene a lo sumo un documento por tipo
     public Documento buscarPorTipo(TipoDocumento tipo) {
         for (int i = 0; i < documentosRequeridos.getTamano(); i++) {
             Documento d = documentosRequeridos.obtener(i);
@@ -34,8 +27,6 @@ public class Expediente {
         return null;
     }
 
-    // RN-06 (parte del arrendatario): tiene su documento de identidad recibido.
-    // La otra parte, el documento del contrato, se revisa en el Contrato (ver Activacion).
     public boolean estaCompleto() {
         Documento id = buscarPorTipo(TipoDocumento.IDENTIDAD);
         return id != null && id.getEstado() == EstadoDocumento.RECIBIDO;
