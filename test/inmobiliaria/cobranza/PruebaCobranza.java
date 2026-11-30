@@ -131,7 +131,7 @@ public class PruebaCobranza {
                     inmobiliaria.nucleo.util.Archivos.nombre(r3.getComprobante()).equals("Recibo-000003.jpg")
                     && new java.io.File(r3.getComprobante()).isFile());
             verificar("Anexar el comprobante no cambia el monto ni el saldo (RN-10)",
-                    r3.getMontoPagado() == 100 && r3.getSaldoCuota() == 500);
+                    r3.getMontoPagado() == 105 && r3.getSaldoCuota() == 500);
             verificar("No se anexa a un recibo inexistente", lanza(() -> recargado.anexarComprobante(99, foto)));
             recargado.guardar();
             PagoService otra = new PagoService(new Historial());
@@ -174,7 +174,9 @@ public class PruebaCobranza {
                 ars.buscar("DNI9").getEstado() == inmobiliaria.arrendatarios.modelo.EstadoArrendatario.MOROSO);
         verificar("Sin contratos queda INACTIVO",
                 ars.buscar("DNI8").getEstado() == inmobiliaria.arrendatarios.modelo.EstadoArrendatario.INACTIVO);
-        p2.registrarPago("D1", 1, 800, LocalDate.now());
+        Recibo vencido = p2.registrarPago("D1", 1, 800, LocalDate.of(2026, 1, 16));
+        verificar("Pago completo al sexto día incluye mora y cancela la cuota",
+                vencido.getMontoPagado() == 840 && vencido.getSaldoCuota() == 0);
         verificar("Eliminar borra todas las cuotas del contrato (garantia y 3 mensuales)", p2.eliminarCuotas("D1") == 4);
         verificar("Tambien borra sus pagos y recibos", p2.cuotasDe("D1").estaVacia()
                 && p2.pagosDe("D1").estaVacia() && p2.listarRecibos().estaVacia());
