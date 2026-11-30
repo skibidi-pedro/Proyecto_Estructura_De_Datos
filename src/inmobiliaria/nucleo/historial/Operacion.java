@@ -1,12 +1,7 @@
 package inmobiliaria.nucleo.historial;
 import java.time.LocalDateTime;
 import inmobiliaria.nucleo.persistencia.Persistible;
-/**
- * Operacion registrada y reversible (pago, alta, cambio de estado).
- * Se guarda en data/historial.csv para verla en la proxima sesion.
- *
- * Responsable: Integrante 1 - Francia Ramos Johan Mitziu
- */
+
 public class Operacion implements Persistible {
     private String descripcion;
     private LocalDateTime fechaHora;

@@ -1,7 +1,5 @@
 package inmobiliaria.ui;
 
-import inmobiliaria.nucleo.util.Fechas;
-
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.io.File;
@@ -31,15 +29,6 @@ import inmobiliaria.nucleo.estructuras.ListaSimple;
 import inmobiliaria.nucleo.util.Archivos;
 import inmobiliaria.propiedades.servicio.PropiedadService;
 
-/**
- * Arrendatarios. Usa ArrendatarioService (Integrante 1).
- * El documento de identidad es la clave (RN-01) y se muestra: lo escribe el usuario.
- * Es un panel que MenuPrincipal muestra a la derecha de la ventana; se refresca solo cada segundo.
- * Un arrendatario con contratos no se puede eliminar .
- * Al crear o editar se anexa su documento de identidad (PDF, Word o foto): la columna Archivo
- * muestra el nombre (Identidad.jpg) y con doble clic en la fila se abre. Si con ese documento
- * quedan completos los de un contrato pendiente, se pregunta si activarlo (ver Activacion).
- */
 public class PanelArrendatarios extends JPanel {
     private final ArrendatarioService arrendatarios;
     private final ContratoService contratos;
@@ -96,7 +85,7 @@ public class PanelArrendatarios extends JPanel {
     }
 
     private void refrescar() {
-        Activacion.sincronizarEstados(arrendatarios, contratos, mora);   // estado automatico
+        Activacion.sincronizarEstados(arrendatarios, contratos, mora);
         List<Object[]> filas = new ArrayList<>();
         ListaSimple<Arrendatario> lista = arrendatarios.listar();
         for (int i = 0; i < lista.getTamano(); i++) {
@@ -113,7 +102,6 @@ public class PanelArrendatarios extends JPanel {
         return arrendatarios.buscar(doc.toString());
     }
 
-    // Busqueda por documento de identidad (tabla hash): deja seleccionada la fila
     private void buscarDocumento() {
         Arrendatario a = arrendatarios.buscar(buscar.getText());
         if (a == null) {
@@ -129,8 +117,6 @@ public class PanelArrendatarios extends JPanel {
         }
     }
 
-    // Archivo: verde si el documento de identidad esta recibido, amarillo si falta.
-    // Estado: ACTIVO verde, MOROSO amarillo, INACTIVO rojo.
     private java.awt.Color colorDe(int fila, int columna) {
         if (columna == 4)
             return expedientes.expedienteCompleto(modelo.getValueAt(fila, 0).toString())
@@ -158,7 +144,6 @@ public class PanelArrendatarios extends JPanel {
         }
     }
 
-    // Revisa el archivo elegido ANTES de guardar nada, para no dejar un arrendatario a medias
     private File archivoElegido(JTextField ruta) {
         if (ruta.getText().isEmpty()) return null;
         File f = new File(ruta.getText());
@@ -168,17 +153,14 @@ public class PanelArrendatarios extends JPanel {
         return f;
     }
 
-    // Anexa el documento de identidad y, si con eso quedan completos los documentos de un contrato
-    // pendiente, pregunta si activarlo
     private void anexarIdentidad(Arrendatario a, File archivo) {
         if (archivo == null) return;
-        expedientes.anexarArchivo(a.getDocumentoIdentidad(), TipoDocumento.IDENTIDAD, archivo, Fechas.hoy());
+        expedientes.anexarArchivo(a.getDocumentoIdentidad(), TipoDocumento.IDENTIDAD, archivo, LocalDate.now());
         refrescar();
         Activacion.ofrecer(this, a.getDocumentoIdentidad(), a.getNombresCompletos(),
                 contratos, propiedades, pagos, expedientes);
     }
 
-    // ---------- Nuevo (RN-01) ----------
     private void nuevo() {
         JTextField documento = Dialogos.texto("");
         JTextField nombres = Dialogos.texto("");
@@ -213,7 +195,6 @@ public class PanelArrendatarios extends JPanel {
         anexarIdentidad(a, f);
     }
 
-    // Doble clic en la fila: abre el documento de identidad anexado
     private void abrirDocumento() {
         Arrendatario a = seleccionado();
         String ruta = expedientes.rutaIdentidad(a.getDocumentoIdentidad());

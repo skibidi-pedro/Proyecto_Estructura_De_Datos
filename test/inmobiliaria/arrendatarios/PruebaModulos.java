@@ -17,15 +17,6 @@ import inmobiliaria.nucleo.historial.Historial;
 import inmobiliaria.nucleo.util.Archivos;
 import inmobiliaria.ui.Activacion;
 
-/**
- * Pruebas de arrendatarios y documentos sin JUnit.
- * Incluye el documento anexado al contrato.
- *
- * Ejecutar desde una carpeta vacia, porque las pruebas de archivos y de persistencia
- * escriben en ./data/ :
- *   javac -d out $(find src test -name '*.java')
- *   java -cp out inmobiliaria.arrendatarios.PruebaModulos
- */
 public class PruebaModulos {
     private static int fallos = 0;
 
@@ -45,7 +36,6 @@ public class PruebaModulos {
         ContratoService contratos = new ContratoService(historial);
         LocalDate hoy = LocalDate.of(2026, 3, 1);
 
-        // ---- Arrendatarios (tabla hash, RN-01) ----
         arrendatarios.registrar("1001", "Ana Perez", "999", "ana@mail.com");
         arrendatarios.registrar("1002", "Beto Ruiz", "888", "");
         verificar("Se busca por documento", arrendatarios.buscar("1001").getNombresCompletos().equals("Ana Perez"));
@@ -67,7 +57,6 @@ public class PruebaModulos {
                 && arrendatarios.listar().getTamano() == 2);
         verificar("Eliminar uno inexistente falla", lanza(() -> arrendatarios.eliminar("1003")));
 
-        // ---- Documento de identidad anexado al arrendatario ----
         File fotoId = File.createTempFile("dni", ".JPG");
         File exe = File.createTempFile("virus", ".exe");
         verificar("Extensiones permitidas: pdf, doc, docx, jpg, png",
@@ -93,7 +82,6 @@ public class PruebaModulos {
                 expedientes.cambiarEstado("1002", TipoDocumento.IDENTIDAD, EstadoDocumento.VENCIDO)));
         verificar("Abrir un archivo que no existe avisa", lanza(() -> Archivos.abrir("data/archivos/no_existe.pdf")));
 
-        // ---- Documento anexado al contrato ----
         Contrato c = contratos.crear("CON-001", "1001", "U1", hoy, hoy.plusMonths(6), 1000, 5, 1000,
                 "", true, false);
         verificar("Un contrato nuevo no tiene documento", c.getDocumento().isEmpty());
@@ -123,12 +111,10 @@ public class PruebaModulos {
         contratos.activar("CON-001", Activacion.faltantes(c, expedientes).isEmpty());
         verificar("Con los dos documentos el contrato se activa", c.getEstado().toString().equals("VIGENTE"));
 
-        // Se puede activar sin documentos: queda VIGENTE y la interfaz lo resalta en amarillo
         contratos.activar("CON-002");
         verificar("Un contrato sin documentos se activa igual (sale en amarillo)",
                 c2.getEstado() == EstadoContrato.VIGENTE && !Activacion.faltantes(c2, expedientes).isEmpty());
 
-        // ---- Estados de unidad ----
         verificar("Estados de unidad: NO ALQUILADA y ALQUILADA",
                 EstadoUnidad.values().length == 2
                 && EstadoUnidad.NO_ALQUILADA.toString().equals("NO ALQUILADA")
@@ -138,7 +124,6 @@ public class PruebaModulos {
                 && EstadoUnidad.desdeTexto("EN_MANTENIMIENTO") == EstadoUnidad.NO_ALQUILADA
                 && EstadoUnidad.desdeTexto("ALQUILADA") == EstadoUnidad.ALQUILADA);
 
-        // ---- Persistencia (escribe en ./data/) ----
         arrendatarios.guardar();
         expedientes.guardar();
         contratos.guardar();

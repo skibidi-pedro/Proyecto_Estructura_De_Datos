@@ -14,29 +14,16 @@ import inmobiliaria.nucleo.util.Archivos;
 import inmobiliaria.nucleo.util.Fechas;
 import inmobiliaria.nucleo.util.Validador;
 
-/**
- * Documento de identidad de cada arrendatario (archivo anexado) y verificacion del expediente (2.4).
- * Por parte del arrendatario, el expediente esta completo (RN-06) cuando tiene RECIBIDO su documento
- * de identidad; el documento del contrato se anexa al Contrato y Activacion revisa ambos.
- *
- * El servicio no valida que el arrendatario exista: quien lo llama (el panel) ya lo eligio
- * de la lista de arrendatarios.
- *
- * Responsable: Integrante 2 - Zavaleta Calderon Steven Jack
- * Reglas: RN-06
- */
 public class ExpedienteService {
     private static final String ARCHIVO = "documentos.txt";
 
-    private ListaSimple<Expediente> expedientes = new ListaSimple<>();   // no es final: eliminarExpediente la reemplaza
+    private ListaSimple<Expediente> expedientes = new ListaSimple<>();
     private Historial historial;
 
     public ExpedienteService(Historial historial) {
         this.historial = historial;
     }
 
-    // ---------- Registrar un documento recibido ----------
-    // Si ya habia uno de ese tipo (pendiente o vencido) se reemplaza, no se duplica.
     public Documento registrarDocumento(String documentoArrendatario, TipoDocumento tipo,
                                         String rutaArchivo, LocalDate fecha) {
         if (!Validador.esTextoValido(documentoArrendatario))
@@ -61,9 +48,6 @@ public class ExpedienteService {
         return d;
     }
 
-    // ---------- Anexar un archivo (PDF, Word o foto) como documento recibido ----------
-    // Se copia a data/archivos/<documento del arrendatario>/ con el nombre del tipo:
-    // Identidad.jpg, Identidad.pdf, ... Si ya habia uno, se reemplaza.
     public Documento anexarArchivo(String documentoArrendatario, TipoDocumento tipo,
                                    File origen, LocalDate fecha) {
         if (!Validador.esTextoValido(documentoArrendatario))
@@ -81,7 +65,6 @@ public class ExpedienteService {
         return d;
     }
 
-    // ---------- Cambiar estado (p. ej. marcar vencido un documento) ----------
     public void cambiarEstado(String documentoArrendatario, TipoDocumento tipo, EstadoDocumento estado) {
         Expediente e = buscarExpediente(documentoArrendatario);
         Documento d = e == null ? null : e.buscarPorTipo(tipo);
@@ -91,20 +74,17 @@ public class ExpedienteService {
         historial.registrarOperacion("Documento " + tipo + " de " + documentoArrendatario + " pasa a " + estado);
     }
 
-    // ---------- RN-06 ----------
     public boolean expedienteCompleto(String documentoArrendatario) {
         Expediente e = buscarExpediente(documentoArrendatario);
         return e != null && e.estaCompleto();
     }
 
-    // Ruta del documento de identidad anexado ("" si no tiene)
     public String rutaIdentidad(String documentoArrendatario) {
         Expediente e = buscarExpediente(documentoArrendatario);
         Documento d = e == null ? null : e.buscarPorTipo(TipoDocumento.IDENTIDAD);
         return d == null ? "" : d.getRutaArchivo();
     }
 
-    // Borra el expediente (y sus archivos) al dar de baja al arrendatario
     public void eliminarExpediente(String documentoArrendatario) {
         ListaSimple<Expediente> quedan = new ListaSimple<>();
         for (int i = 0; i < expedientes.getTamano(); i++) {
@@ -119,7 +99,6 @@ public class ExpedienteService {
         expedientes = quedan;
     }
 
-    // Que le falta al expediente, en texto (para mostrar al activar un contrato)
     public String faltantes(String documentoArrendatario) {
         Expediente e = buscarExpediente(documentoArrendatario);
         StringBuilder sb = new StringBuilder();
@@ -133,7 +112,6 @@ public class ExpedienteService {
         return sb.toString();
     }
 
-    // ---------- Consultas ----------
     public Expediente buscarExpediente(String documentoArrendatario) {
         if (documentoArrendatario == null) return null;
         for (int i = 0; i < expedientes.getTamano(); i++) {
@@ -157,7 +135,6 @@ public class ExpedienteService {
         return e;
     }
 
-    // ---------- Persistencia (data/documentos.txt) ----------
     public void cargar() {
         ListaSimple<String> lineas = new ListaSimple<>();
         GestorCSV.cargar(ARCHIVO, lineas);
@@ -166,7 +143,7 @@ public class ExpedienteService {
             try {
                 d.desdeLineaCSV(lineas.obtener(i));
             } catch (IllegalArgumentException ex) {
-                continue;   // tipo que ya no existe (p. ej. CONTRATO_FIRMADO de una version anterior)
+                continue;
             }
             expedienteODefault(d.getDocumentoArrendatario()).agregarDocumento(d);
         }

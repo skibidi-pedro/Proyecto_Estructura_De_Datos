@@ -18,10 +18,6 @@ import inmobiliaria.propiedades.modelo.Unidad;
 import inmobiliaria.propiedades.servicio.PropiedadService;
 import inmobiliaria.ui.Activacion;
 
-/**
- * Regresiones de la revision de ajuste-menu-principal; sin librerias de pruebas.
- * Ejecutar desde un directorio temporal para no sobrescribir ./data de la aplicacion.
- */
 public class PruebaRegresion {
     private static int verificaciones;
 
@@ -64,7 +60,6 @@ public class PruebaRegresion {
         Contrato c = contratos.crear("CON-1", "DNI-1", "UNI-1", LocalDate.of(2026, 1, 1),
                 LocalDate.of(2026, 3, 31), 1000, 5, 1000, "", true, false);
 
-        // Simula un CSV inconsistente: un contrato pendiente con cuotas ya existentes.
         pagos.listarCuotas().agregar(new Cuota(c.getNumero(), 1, LocalDate.of(2026, 1, 5), 1000));
         comprobar(rechaza(() -> Activacion.activar(c, contratos, propiedades, pagos)),
                 "No activa si ya existen cuotas");

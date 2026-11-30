@@ -12,12 +12,6 @@ import inmobiliaria.nucleo.historial.Historial;
 import inmobiliaria.propiedades.servicio.PropiedadService;
 import inmobiliaria.reportes.ReporteService;
 
-/**
- * Punto de entrada. Crea los servicios, carga los TXT (2.8) y arranca el menu Swing.
- * Los servicios comparten el Historial, que se ve en el menu Historial.
- *
- * Responsable: Integrante 1 - Francia Ramos Johan Mitziu
- */
 public class Main {
     public static void main(String[] args) {
         Historial historial = new Historial();
@@ -38,7 +32,7 @@ public class Main {
             arrendatarios.cargar();
             expedientes.cargar();
         } catch (RuntimeException e) {
-            // Si un archivo esta danado se avisa y se sale: seguir y guardar al cerrar pisaria los datos
+
             JOptionPane.showMessageDialog(null,
                 "No se pudieron cargar los archivos de la carpeta data/:\n" + e,
                 "Error al cargar", JOptionPane.ERROR_MESSAGE);

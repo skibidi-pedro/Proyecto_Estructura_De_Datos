@@ -4,26 +4,15 @@ import java.time.LocalDate;
 import inmobiliaria.nucleo.persistencia.Persistible;
 import inmobiliaria.nucleo.util.Fechas;
 
-/**
- * Recibo con numero correlativo; inmutable.
- *
- * No tiene setters para el monto ni el saldo: una vez emitido no se modifica (RN-10).
- * Esos campos solo se llenan en el constructor o al cargar desde el CSV.
- * Lo unico que se puede anexar despues es el comprobante de pago (foto o PDF).
- *
- * Responsable: Integrante 3 - Pucho Lizana Pedro Eduardo Mar
- * Reglas: RN-10
- */
 public class Recibo implements Persistible {
     private int numero;
     private String numeroContrato;
     private int numeroCuota;
     private LocalDate fecha;
     private double montoPagado;
-    private double saldoCuota;       // lo que quedo pendiente de la cuota tras este pago
-    private String comprobante = "";  // ruta del archivo anexado (foto, PDF); vacio si no hay
+    private double saldoCuota;
+    private String comprobante = "";
 
-    // Vacio, solo para desdeLineaCSV al cargar
     public Recibo() {
     }
 
@@ -47,7 +36,6 @@ public class Recibo implements Persistible {
 
     public void setComprobante(String ruta) { this.comprobante = ruta == null ? "" : ruta.replace(";", ","); }
 
-    // Ej: REC-000001
     public String getCodigo() {
         return String.format("REC-%06d", numero);
     }
@@ -67,7 +55,7 @@ public class Recibo implements Persistible {
         fecha = Fechas.convertirALocalDate(p[3]);
         montoPagado = Double.parseDouble(p[4]);
         saldoCuota = Double.parseDouble(p[5]);
-        comprobante = p.length > 6 ? p[6] : "";   // los CSV anteriores no tenian esta columna
+        comprobante = p.length > 6 ? p[6] : "";
     }
 
     @Override

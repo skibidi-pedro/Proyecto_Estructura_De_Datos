@@ -34,25 +34,6 @@ import inmobiliaria.propiedades.modelo.EstadoUnidad;
 import inmobiliaria.propiedades.modelo.Unidad;
 import inmobiliaria.propiedades.servicio.PropiedadService;
 
-/**
- * Contratos de la propiedad seleccionada: alta, activacion, renovacion y finalizacion.
- *
- * ContratoService (Integrante 2) no conoce a los demas modulos, asi que aqui se
- * hace el pegado que sus comentarios piden:
- *  - unidad disponible       -> PropiedadService (RN-02)
- *  - arrendatario moroso     -> MoraService (RN-11)
- *  - cambiar estado unidad   -> PropiedadService (ALQUILADA al activar, NO_ALQUILADA al finalizar)
- *  - cuotas al activar/renovar -> PagoService (RN-07)
- *  - deuda y mora al finalizar -> PagoService y MoraService (RN-13)
- *  - el numero de contrato se asigna solo (CON-001, ...) y no se muestra (columna oculta en la tabla)
- *  - es un panel que MenuPrincipal muestra a la derecha de la ventana, con refresco automatico cada segundo
- *  - arrendatario            -> se elige de ArrendatarioService (tambien los inactivos)
- *  - documentos (RN-06)      -> identidad del arrendatario (ExpedienteService) y documento del
- *    contrato. Se puede activar sin ellos: pide confirmacion y queda resaltado en amarillo (ver Activacion)
- *  - el documento del contrato (PDF, Word o foto) se anexa al crear el contrato o despues con
- *    "Anexar documento"; la columna Archivo muestra su nombre (Contrato.pdf) y con doble clic se abre
- *  - cuando los documentos quedan completos se pregunta si activar el contrato (Si / No)
- */
 public class PanelContratos extends JPanel {
     private final ContratoService contratos;
     private final PropiedadService propiedades;
@@ -77,7 +58,7 @@ public class PanelContratos extends JPanel {
         this.edificio = edificio;
 
         setLayout(new BorderLayout(8, 8));
-        // La busqueda tambien encuentra por nombre del arrendatario (la tabla muestra su documento)
+
         add(Dialogos.barraBusqueda("  Propiedad: " + edificio, tabla,
                 fila -> nombreDe(String.valueOf(modelo.getValueAt(fila, 2)))), BorderLayout.NORTH);
         Dialogos.ocultarColumna(tabla, 0);
@@ -112,14 +93,13 @@ public class PanelContratos extends JPanel {
         }
     }
 
-    // Nombre del arrendatario para los mensajes (si se dio de baja, su documento)
     private String nombreDe(String documento) {
         Arrendatario a = arrendatarios.buscar(documento);
         return a == null ? documento : a.getNombresCompletos();
     }
 
     private LocalDate hoy() {
-        return Fechas.hoy();
+        return LocalDate.now();
     }
 
     private boolean esDeLaPropiedad(String codigoUnidad) {
@@ -130,14 +110,11 @@ public class PanelContratos extends JPanel {
         return false;
     }
 
-    // En la tabla se muestra la direccion de la unidad, no su codigo
     private String direccionDe(String codigoUnidad) {
         Unidad u = propiedades.buscarUnidad(codigoUnidad);
         return u == null ? "(unidad dada de baja)" : u.getDireccion();
     }
 
-    // Archivo: verde con documento del contrato, amarillo si falta.
-    // Estado: VIGENTE verde (amarillo si le faltan documentos), PENDIENTE amarillo, FINALIZADO rojo.
     private java.awt.Color colorDe(int fila, int columna) {
         Contrato c = contratos.buscar(modelo.getValueAt(fila, 0).toString());
         if (c == null) return null;
@@ -146,7 +123,7 @@ public class PanelContratos extends JPanel {
         switch (c.getEstado()) {
             case VIGENTE: return Activacion.faltantes(c, expedientes).isEmpty() ? Dialogos.VERDE : Dialogos.AMARILLO;
             case PENDIENTE: return Dialogos.AMARILLO;
-            default: return Dialogos.ROJO;   // FINALIZADO
+            default: return Dialogos.ROJO;
         }
     }
 
@@ -170,7 +147,6 @@ public class PanelContratos extends JPanel {
         return contratos.buscar(numero.toString());
     }
 
-    // ---------- Nuevo (RN-01, 02, 03, 04, 05, 11) ----------
     private void nuevo() {
         ListaSimple<Unidad> todas = propiedades.unidadesDe(edificio.getCodigo());
         JComboBox<Unidad> unidades = new JComboBox<>();
@@ -213,7 +189,7 @@ public class PanelContratos extends JPanel {
                 new JComponent[] { inquilinos, unidades, inicio, fin, renta, diaPago, garantia,
                         Dialogos.campoArchivo(this, archivo) }))
             return;
-        File documento = archivoElegido(archivo);   // se revisa antes de crear el contrato
+        File documento = archivoElegido(archivo);
 
         String doc = ((Arrendatario) inquilinos.getSelectedItem()).getDocumentoIdentidad();
         Unidad unidad = (Unidad) unidades.getSelectedItem();
@@ -238,7 +214,6 @@ public class PanelContratos extends JPanel {
         ofrecerActivacion(c);
     }
 
-    // Revisa el archivo elegido ANTES de guardar nada
     private File archivoElegido(JTextField ruta) {
         if (ruta.getText().isEmpty()) return null;
         File f = new File(ruta.getText());
@@ -248,7 +223,6 @@ public class PanelContratos extends JPanel {
         return f;
     }
 
-    // Si ya estan todos los documentos pregunta si activar; si no, avisa cuales faltan
     private void ofrecerActivacion(Contrato c) {
         String falta = Activacion.faltantes(c, expedientes);
         if (falta.isEmpty()) {
@@ -260,7 +234,6 @@ public class PanelContratos extends JPanel {
         }
     }
 
-    // ---------- Anexar o reemplazar el documento del contrato ----------
     private void anexarDocumento() {
         Contrato c = seleccionado();
         File f = Dialogos.elegirArchivo(this);
@@ -270,7 +243,6 @@ public class PanelContratos extends JPanel {
         ofrecerActivacion(c);
     }
 
-    // Doble clic: abre el documento del contrato
     private void abrirDocumento() {
         Contrato c = seleccionado();
         if (c.getDocumento().isEmpty())
@@ -278,7 +250,6 @@ public class PanelContratos extends JPanel {
         Archivos.abrir(c.getDocumento());
     }
 
-    // ---------- Activar (RN-06) + estado de unidad + cuotas (RN-07) ----------
     private void activar() {
         activarContrato(seleccionado());
     }
@@ -289,7 +260,6 @@ public class PanelContratos extends JPanel {
         Dialogos.info(this, "Contrato", Activacion.resumen(c, cuotas));
     }
 
-    // ---------- Renovar (RN-12) + cuotas del periodo nuevo ----------
     private void renovar() {
         Contrato c = seleccionado();
         JTextField nuevaFin = Dialogos.texto(Fechas.convertirAString(c.getFechaFin().plusYears(1)));
@@ -308,13 +278,12 @@ public class PanelContratos extends JPanel {
                 + "Se generaron " + Activacion.mensuales(nuevas) + " cuotas nuevas.");
     }
 
-    // ---------- Finalizar (RN-03, RN-13): liquida la garantia y libera la unidad ----------
     private void finalizar() {
         Contrato c = seleccionado();
         JTextField danos = Dialogos.texto("0");
         double deuda = pagos.deudaPendiente(c.getNumero());
         double recargo = mora.totalMora(c.getNumero(), hoy());
-        double garantiaPagada = pagos.garantiaPagada(c);   // lo realmente entregado (cuota 0)
+        double garantiaPagada = pagos.garantiaPagada(c);
         if (!Dialogos.formulario(this, "Finalizar contrato de " + c.getDocumentoArrendatario(),
                 new String[] { "Garantia pagada (S/)", "Renta adeudada (S/)", "Recargo por mora (S/)", "Danos a descontar (S/)" },
                 new JComponent[] { solo(Dialogos.dinero(garantiaPagada)), solo(Dialogos.dinero(deuda)),
@@ -327,7 +296,6 @@ public class PanelContratos extends JPanel {
         Dialogos.info(this, "Liquidacion de garantia", liq.toString());
     }
 
-    // Elimina el contrato con su documento, cuotas, pagos y recibos; si estaba vigente libera la unidad
     private void eliminar() {
         Contrato c = seleccionado();
         if (!Dialogos.confirmar(this, "Eliminar contrato", "Eliminar el contrato de "
@@ -340,7 +308,6 @@ public class PanelContratos extends JPanel {
         refrescar();
     }
 
-    // Campo de solo lectura para mostrar un dato en el formulario
     private JTextField solo(String texto) {
         JTextField f = Dialogos.texto(texto);
         f.setEditable(false);

@@ -3,12 +3,6 @@ package inmobiliaria.nucleo.estructuras;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 
-/**
- * Lista enlazada simple generica. Agregar al final es O(1).
- * Implementa Iterable para recorridos lineales sin obtener(i).
- *
- * Responsable: Integrante 1
- */
 public class ListaSimple<T> implements Iterable<T> {
     private NodoSimple<T> cabeza;
     private NodoSimple<T> cola;

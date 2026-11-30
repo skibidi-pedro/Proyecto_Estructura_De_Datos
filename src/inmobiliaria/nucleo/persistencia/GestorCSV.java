@@ -11,13 +11,6 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import inmobiliaria.nucleo.estructuras.ListaSimple;
 
-/**
- * Persistencia CSV de los modulos (2.8).
- * Se escribe a un archivo temporal antes de reemplazar el original.
- * Un fallo de lectura/escritura no debe pasar inadvertido.
- *
- * Responsable: Integrante 1
- */
 public class GestorCSV {
     private static final Path DIRECTORIO = Paths.get("data");
 

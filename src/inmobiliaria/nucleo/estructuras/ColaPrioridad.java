@@ -1,10 +1,5 @@
 package inmobiliaria.nucleo.estructuras;
 
-/**
- * Cola de prioridad con lista enlazada ordenada (cobros urgentes): encolar es O(n), desencolar es O(1).
- *
- * Responsable: Integrante 1 - Francia Ramos Johan Mitziu
- */
 public class ColaPrioridad<T> {
     private static class NodoPrioridad<E> {
         E dato;

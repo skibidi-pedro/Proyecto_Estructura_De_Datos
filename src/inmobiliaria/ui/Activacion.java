@@ -1,7 +1,5 @@
 package inmobiliaria.ui;
 
-import inmobiliaria.nucleo.util.Fechas;
-
 import inmobiliaria.cobranza.servicio.MoraService;
 import inmobiliaria.arrendatarios.servicio.ArrendatarioService;
 import inmobiliaria.arrendatarios.modelo.EstadoArrendatario;
@@ -18,20 +16,8 @@ import inmobiliaria.propiedades.modelo.EstadoUnidad;
 import inmobiliaria.propiedades.modelo.Unidad;
 import inmobiliaria.propiedades.servicio.PropiedadService;
 
-/**
- * Activacion de un contrato (la comparten PanelContratos y PanelArrendatarios).
- *
- * ContratoService no conoce a los demas modulos, asi que aqui se hace el pegado:
- *  - documentos (RN-06)           -> documento de identidad del arrendatario (ExpedienteService)
- *                                    y documento del contrato (Contrato.getDocumento). Ya no son
- *                                    obligatorios: se puede activar sin ellos, avisando, y la
- *                                    interfaz los resalta en amarillo mientras falten.
- *  - unidad pasa a ALQUILADA      -> PropiedadService
- *  - cuotas mensuales y garantia  -> PagoService (RN-07)
- */
 public class Activacion {
 
-    // Que documentos faltan para activar (texto vacio = nada, el contrato esta listo)
     public static String faltantes(Contrato c, ExpedienteService expedientes) {
         StringBuilder sb = new StringBuilder();
         if (!expedientes.expedienteCompleto(c.getDocumentoArrendatario()))
@@ -43,8 +29,6 @@ public class Activacion {
         return sb.toString();
     }
 
-    // Activa el contrato y devuelve las cuotas generadas. Lanza IllegalArgumentException si no se puede.
-    // No exige documentos: quien llama ya pregunto al usuario si faltaban (ver PanelContratos).
     public static ListaSimple<Cuota> activar(Contrato c, ContratoService contratos,
                                              PropiedadService propiedades, PagoService pagos) {
         if (c == null || c.getEstado() != EstadoContrato.PENDIENTE)
@@ -53,7 +37,6 @@ public class Activacion {
         if (unidad == null || unidad.getEstado() != EstadoUnidad.NO_ALQUILADA)
             throw new IllegalArgumentException("La unidad ya esta alquilada o no existe");
 
-        // Todo lo que se pueda validar se comprueba ANTES de cambiar estados.
         pagos.validarGeneracionCuotas(c);
         contratos.activar(c.getNumero());
         try {
@@ -61,7 +44,7 @@ public class Activacion {
             propiedades.cambiarEstadoUnidad(c.getCodigoUnidad(), EstadoUnidad.ALQUILADA);
             return nuevas;
         } catch (RuntimeException ex) {
-            // Evita dejar el contrato activo sin cuotas o la unidad alquilada a medias.
+
             try {
                 if (!pagos.cuotasDe(c.getNumero()).estaVacia()) pagos.eliminarCuotas(c.getNumero());
             } catch (RuntimeException falloLimpieza) {
@@ -73,8 +56,6 @@ public class Activacion {
         }
     }
 
-    // Documentos registrados: por cada contrato PENDIENTE del arrendatario que ya tiene todos sus
-    // documentos pregunta "activar? Si / No" y, si dice que si, lo activa.
     public static void ofrecer(Component padre, String documentoArrendatario, String nombreArrendatario,
                                ContratoService contratos, PropiedadService propiedades,
                                PagoService pagos, ExpedienteService expedientes) {
@@ -96,7 +77,6 @@ public class Activacion {
         }
     }
 
-    // Cuotas de renta de una lista (sin la garantia, que es la cuota 0)
     public static int mensuales(ListaSimple<Cuota> cuotas) {
         int n = 0;
         for (int i = 0; i < cuotas.getTamano(); i++) {
@@ -105,13 +85,11 @@ public class Activacion {
         return n;
     }
 
-    // Texto para el mensaje de contrato activado
     public static String resumen(Contrato c, ListaSimple<Cuota> cuotas) {
         return "Se generaron " + mensuales(cuotas) + " cuotas mensuales"
                 + (c.getGarantia() > 0 ? " y la garantia" : "");
     }
 
-    // Contratos PENDIENTES de un arrendatario (los que esperan sus documentos)
     public static ListaSimple<Contrato> pendientesDe(String documentoArrendatario, ContratoService contratos) {
         ListaSimple<Contrato> r = new ListaSimple<>();
         ListaSimple<Contrato> todos = contratos.listar();
@@ -123,9 +101,6 @@ public class Activacion {
         return r;
     }
 
-    // Asignacion automatica del estado de los arrendatarios segun sus contratos y su cobranza:
-    // MOROSO si tiene cuotas en mora; ACTIVO si tiene un contrato pendiente o vigente;
-    // INACTIVO si no tiene contratos o todos estan finalizados.
     public static void sincronizarEstados(ArrendatarioService arrendatarios, ContratoService contratos,
                                           MoraService mora) {
         ListaSimple<Contrato> todos = contratos.listar();
@@ -140,7 +115,7 @@ public class Activacion {
                 tiene = true;
                 if (c.getEstado() != EstadoContrato.FINALIZADO) abierto = true;
             }
-            EstadoArrendatario nuevo = mora.esMoroso(doc, todos, Fechas.hoy()) ? EstadoArrendatario.MOROSO
+            EstadoArrendatario nuevo = mora.esMoroso(doc, todos, java.time.LocalDate.now()) ? EstadoArrendatario.MOROSO
                     : (tiene && abierto) ? EstadoArrendatario.ACTIVO : EstadoArrendatario.INACTIVO;
             if (a.getEstado() != nuevo) arrendatarios.cambiarEstado(doc, nuevo);
         }

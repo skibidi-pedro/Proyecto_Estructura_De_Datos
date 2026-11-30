@@ -21,13 +21,6 @@ import inmobiliaria.propiedades.modelo.TipoUnidad;
 import inmobiliaria.propiedades.modelo.Unidad;
 import inmobiliaria.propiedades.servicio.PropiedadService;
 
-/**
- * Unidades (departamentos, casas, locales, cuartos) de la propiedad seleccionada.
- * Usa PropiedadService (Integrante 2). Las unidades nacen NO ALQUILADAS; pasan a ALQUILADA cuando
- * el modulo de contratos activa uno y vuelven a NO ALQUILADA al finalizarlo (no se cambia a mano).
- * El codigo identifica cada unidad dentro de la misma direccion.
- * Es un panel que MenuPrincipal muestra a la derecha de la ventana; se refresca solo cada segundo.
- */
 public class PanelUnidades extends JPanel {
     private final PropiedadService propiedades;
     private final Edificio edificio;
@@ -49,8 +42,7 @@ public class PanelUnidades extends JPanel {
         filtros.addActionListener(e -> editarFiltros());
         barra.add(filtros);
         add(barra, BorderLayout.NORTH);
-        
-        // NO ALQUILADA en naranja, ALQUILADA en verde claro
+
         Dialogos.colorear(tabla, (fila, col) -> col != 4 ? null
                 : modelo.getValueAt(fila, 4) == EstadoUnidad.ALQUILADA ? Dialogos.VERDE : Dialogos.NARANJA);
         add(new JScrollPane(tabla), BorderLayout.CENTER);

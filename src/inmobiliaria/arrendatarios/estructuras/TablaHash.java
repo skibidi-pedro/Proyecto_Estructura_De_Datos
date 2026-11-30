@@ -3,13 +3,8 @@ package inmobiliaria.arrendatarios.estructuras;
 import inmobiliaria.arrendatarios.modelo.Arrendatario;
 import inmobiliaria.nucleo.estructuras.ListaSimple;
 
-/**
- * Tabla hash con encadenamiento; la clave es el documento de identidad.
- *
- * Responsable: Integrante 1 - Francia Ramos Johan Mitziu
- */
 public class TablaHash {
-    // Clase interna para el encadenamiento
+
     private class Nodo {
         Arrendatario arrendatario;
         Nodo siguiente;
@@ -60,10 +55,9 @@ public class TablaHash {
             }
             actual = actual.siguiente;
         }
-        return null; // No encontrado
+        return null;
     }
 
-    // Quita al arrendatario de su cadena. Devuelve true si estaba.
     public boolean eliminar(String documentoIdentidad) {
         int indice = funcionHash(documentoIdentidad);
         Nodo anterior = null;
@@ -81,7 +75,6 @@ public class TablaHash {
         return false;
     }
 
-    // Todos los arrendatarios, ordenados por documento para que el listado sea estable
     public ListaSimple<Arrendatario> todos() {
         Arrendatario[] arreglo = new Arrendatario[tamano];
         int n = 0;
@@ -90,7 +83,7 @@ public class TablaHash {
                 arreglo[n++] = actual.arrendatario;
             }
         }
-        // insercion simple: la cantidad de arrendatarios es pequena
+
         for (int i = 1; i < n; i++) {
             Arrendatario x = arreglo[i];
             int j = i - 1;
