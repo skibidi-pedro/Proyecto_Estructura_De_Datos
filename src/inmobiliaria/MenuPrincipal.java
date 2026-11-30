@@ -350,6 +350,33 @@ public class MenuPrincipal extends JFrame {
         }
     }
 
+    private File carpetaPruebas;
+    private Process procesoPruebas;
+
+    private void abrirSesionPruebas() {
+        if (procesoPruebas != null && procesoPruebas.isAlive()) {
+            JOptionPane.showMessageDialog(this, "Ya hay una ventana de pruebas abierta.");
+            return;
+        }
+        try {
+            if (carpetaPruebas == null) {
+                carpetaPruebas = Files.createTempDirectory("inmobiliaria-debug-").toFile();
+            }
+            String[] rutas = System.getProperty("java.class.path")
+                .split(java.util.regex.Pattern.quote(File.pathSeparator), -1);
+            for (int i = 0; i < rutas.length; i++) {
+                rutas[i] = new File(rutas[i]).getAbsolutePath();
+            }
+            String ejecutable = File.separatorChar == '\\' ? "java.exe" : "java";
+            File java = new File(new File(System.getProperty("java.home"), "bin"), ejecutable);
+            procesoPruebas = new ProcessBuilder(java.getPath(), "-Dinmobiliaria.debug=true",
+                    "-cp", String.join(File.pathSeparator, rutas), Main.class.getName())
+                .directory(carpetaPruebas).inheritIO().start();
+        } catch (IOException ex) {
+            Dialogos.error(this, "No se pudo abrir la sesión de pruebas: " + ex.getMessage());
+        }
+    }
+
     private JMenuBar crearBarra() {
         JMenuBar barra = new JMenuBar();
 
@@ -372,6 +399,15 @@ public class MenuPrincipal extends JFrame {
         verHistorial.addActionListener(e -> mostrarHistorial());
         menuHistorial.add(verHistorial);
         barra.add(menuHistorial);
+        if (Boolean.getBoolean("inmobiliaria.debug")) {
+            setTitle("DEBUG · " + getTitle());
+        } else {
+            JMenu debug = new JMenu("Debug");
+            JMenuItem abrir = new JMenuItem("Abrir sesión de pruebas");
+            abrir.addActionListener(e -> abrirSesionPruebas());
+            debug.add(abrir);
+            barra.add(debug);
+        }
         return barra;
     }
 
