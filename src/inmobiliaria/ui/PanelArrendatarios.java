@@ -1,5 +1,7 @@
 package inmobiliaria.ui;
 
+import inmobiliaria.nucleo.util.Fechas;
+
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.io.File;
@@ -170,7 +172,7 @@ public class PanelArrendatarios extends JPanel {
     // pendiente, pregunta si activarlo
     private void anexarIdentidad(Arrendatario a, File archivo) {
         if (archivo == null) return;
-        expedientes.anexarArchivo(a.getDocumentoIdentidad(), TipoDocumento.IDENTIDAD, archivo, LocalDate.now());
+        expedientes.anexarArchivo(a.getDocumentoIdentidad(), TipoDocumento.IDENTIDAD, archivo, Fechas.hoy());
         refrescar();
         Activacion.ofrecer(this, a.getDocumentoIdentidad(), a.getNombresCompletos(),
                 contratos, propiedades, pagos, expedientes);

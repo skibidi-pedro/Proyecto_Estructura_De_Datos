@@ -119,7 +119,7 @@ public class PanelContratos extends JPanel {
     }
 
     private LocalDate hoy() {
-        return LocalDate.now();
+        return Fechas.hoy();
     }
 
     private boolean esDeLaPropiedad(String codigoUnidad) {

@@ -400,7 +400,27 @@ public class MenuPrincipal extends JFrame {
         menuHistorial.add(verHistorial);
         barra.add(menuHistorial);
         if (Boolean.getBoolean("inmobiliaria.debug")) {
-            setTitle("DEBUG · " + getTitle());
+            String titulo = "DEBUG · " + getTitle() + " · ";
+            setTitle(titulo + Fechas.hoy());
+            JMenu debug = new JMenu("Debug");
+            JMenuItem avanzar = new JMenuItem("Adelantar días…");
+            avanzar.addActionListener(e -> {
+                JSpinner dias = new JSpinner(new SpinnerNumberModel(1, 1, 36500, 1));
+                int opcion = JOptionPane.showConfirmDialog(this,
+                    new Object[] { "Fecha simulada: " + Fechas.hoy(), "Días a adelantar:", dias },
+                    "Adelantar días", JOptionPane.OK_CANCEL_OPTION);
+                if (opcion == JOptionPane.OK_OPTION) {
+                    try {
+                        dias.commitEdit();
+                        Fechas.adelantarDias((Integer) dias.getValue());
+                        setTitle(titulo + Fechas.hoy());
+                    } catch (java.text.ParseException ex) {
+                        Dialogos.error(this, "Ingresa un número de días entre 1 y 36500.");
+                    }
+                }
+            });
+            debug.add(avanzar);
+            barra.add(debug);
         } else {
             JMenu debug = new JMenu("Debug");
             JMenuItem abrir = new JMenuItem("Abrir sesión de pruebas");
@@ -499,7 +519,7 @@ public class MenuPrincipal extends JFrame {
     // ---------- Reportes y alertas ----------
     private void mostrarReporte(String reporte) {
         try {
-            LocalDate hoy = LocalDate.now();
+            LocalDate hoy = Fechas.hoy();
             String texto;
             String csv = null;   // el reporte de alertas no se exporta
             switch (reporte) {

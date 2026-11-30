@@ -1,5 +1,7 @@
 package inmobiliaria.ui;
 
+import inmobiliaria.nucleo.util.Fechas;
+
 import inmobiliaria.cobranza.servicio.MoraService;
 import inmobiliaria.arrendatarios.servicio.ArrendatarioService;
 import inmobiliaria.arrendatarios.modelo.EstadoArrendatario;
@@ -138,7 +140,7 @@ public class Activacion {
                 tiene = true;
                 if (c.getEstado() != EstadoContrato.FINALIZADO) abierto = true;
             }
-            EstadoArrendatario nuevo = mora.esMoroso(doc, todos, java.time.LocalDate.now()) ? EstadoArrendatario.MOROSO
+            EstadoArrendatario nuevo = mora.esMoroso(doc, todos, Fechas.hoy()) ? EstadoArrendatario.MOROSO
                     : (tiene && abierto) ? EstadoArrendatario.ACTIVO : EstadoArrendatario.INACTIVO;
             if (a.getEstado() != nuevo) arrendatarios.cambiarEstado(doc, nuevo);
         }
