@@ -89,7 +89,6 @@ public class MenuPrincipal extends JFrame {
     // Panel ya creado de cada modulo: al volver a abrirlo se muestra el mismo, con su arrendatario,
     // contrato o fila elegidos, en vez de uno nuevo que empieza desde el primero.
     private JComponent[] vistasModulos;
-    private final JMenu menuModulos = new JMenu("Módulos");
     private final JMenu menuReportes = new JMenu("Reportes");
     private final JMenuItem itemCambiar = new JMenuItem("Cambiar propietario");
 
@@ -212,7 +211,6 @@ public class MenuPrincipal extends JFrame {
     private void mostrarSeleccion() {
         cerrarModulo();
         itemCambiar.setEnabled(false);
-        menuModulos.setEnabled(false);
         menuReportes.setEnabled(false);
         cartas.show(contenedor, CARD_SELECCION);
     }
@@ -339,7 +337,6 @@ public class MenuPrincipal extends JFrame {
         for (JToggleButton b : botonesModulos) {
             b.setEnabled(elegida != null);
         }
-        menuModulos.setEnabled(elegida != null);
         menuReportes.setEnabled(elegida != null);
     }
 
@@ -358,28 +355,8 @@ public class MenuPrincipal extends JFrame {
 
         JMenu archivo = new JMenu("Archivo");
         itemCambiar.addActionListener(e -> mostrarSeleccion());
-        JMenuItem guardar = new JMenuItem("Guardar datos (TXT)");
-        guardar.addActionListener(e -> {
-            try {
-                guardarTodo();
-                JOptionPane.showMessageDialog(this, "Datos guardados exitosamente en TXT.",
-                    "Persistencia", JOptionPane.INFORMATION_MESSAGE);
-            } catch (RuntimeException ex) {
-                Dialogos.error(this, "No se pudieron guardar los datos: " + ex.getMessage());
-            }
-        });
-
         archivo.add(itemCambiar);
-        archivo.add(guardar);
         barra.add(archivo);
-
-        for (int i = 0; i < opciones.length; i++) {
-            final int indice = i;
-            JMenuItem item = new JMenuItem(opciones[i].titulo());
-            item.addActionListener(e -> abrirModulo(indice));
-            menuModulos.add(item);
-        }
-        barra.add(menuModulos);
 
         // Reportes ocupa el lugar que tenia Ayuda
         for (String r : reportes) {
@@ -585,17 +562,14 @@ public class MenuPrincipal extends JFrame {
     }
 
     private void salir() {
-        int r = JOptionPane.showConfirmDialog(this, "¿Desea salir? Se guardarán los datos.", "Salir",
-            JOptionPane.YES_NO_OPTION);
-        if (r == JOptionPane.YES_OPTION) {
-            try {
-                guardarTodo();
-                dispose();
-                System.exit(0);
-            } catch (RuntimeException ex) {
-                Dialogos.error(this, "Fallo el guardado: " + ex.getMessage()
-                    + ". La aplicacion seguira abierta para evitar perder datos.");
-            }
+        try {
+            guardarTodo();
+        } catch (RuntimeException ex) {
+            Dialogos.error(this, "Falló el guardado: " + ex.getMessage()
+                + ". La aplicación seguirá abierta para evitar perder datos.");
+            return;
         }
+        dispose();
+        System.exit(0);
     }
 }
