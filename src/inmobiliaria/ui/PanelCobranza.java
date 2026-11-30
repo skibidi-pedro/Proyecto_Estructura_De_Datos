@@ -233,13 +233,21 @@ public class PanelCobranza extends JPanel {
         JTextField fecha = Dialogos.texto(Fechas.convertirAString(hoy()));
         JTextField comprobante = Dialogos.texto("");
         if (!Dialogos.formulario(this, cuota.esGarantia() ? "Pago de la garantia" : "Pago de la cuota " + cuota.getNumero(),
-                new String[] { cuota.esGarantia() ? "Saldo de la garantia (S/)" : "Saldo de la cuota (S/)", "Monto a pagar (S/)", "Fecha (AAAA-MM-DD)",
+                new String[] { cuota.esGarantia() ? "Saldo de la garantia (S/)" : "Saldo de la cuota (S/)", "Abono al saldo, antes de mora (S/)", "Fecha (AAAA-MM-DD)",
                         "Comprobante (foto o PDF, opcional)" },
                 new JComponent[] { soloLectura(Dialogos.dinero(cuota.getSaldo())), monto, fecha,
                         Dialogos.campoArchivo(this, comprobante) })) return;
         try {
-            Recibo r = pagos.registrarPago(c.getNumero(), cuota.getNumero(),
-                    Dialogos.numero(monto, "Monto"), Dialogos.fecha(fecha, "Fecha"));
+            double abono = Dialogos.numero(monto, "Monto");
+            LocalDate fechaPago = Dialogos.fecha(fecha, "Fecha");
+            if (!Double.isFinite(abono) || abono <= 0 || abono > cuota.getSaldo())
+                throw new IllegalArgumentException("El abono debe ser positivo y no superar el saldo.");
+            abono = Math.round(abono * 100.0) / 100.0;
+            double recargo = MoraService.recargoDelAbono(cuota, abono, fechaPago);
+            if (recargo > 0 && !Dialogos.confirmar(this, "Confirmar cobro",
+                    "Abono: S/ " + Dialogos.dinero(abono) + "\nMora: S/ " + Dialogos.dinero(recargo)
+                    + "\nTotal a cobrar: S/ " + Dialogos.dinero(abono + recargo))) return;
+            Recibo r = pagos.registrarPago(c.getNumero(), cuota.getNumero(), abono, fechaPago);
             String aviso = "";
             if (!comprobante.getText().isEmpty()) {
                 try {

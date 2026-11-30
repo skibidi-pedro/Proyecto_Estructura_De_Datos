@@ -35,18 +35,28 @@ public class MoraService {
     // ---------- Por cuota (RN-08) ----------
     // Dias desde el vencimiento (0 si no vencio o ya esta pagada). La garantia (cuota 0) no se
     // considera atraso: no genera recargo ni vuelve moroso al arrendatario.
-    public long diasAtraso(Cuota c, LocalDate hoy) {
+    public static long diasAtraso(Cuota c, LocalDate hoy) {
         if (c.esGarantia() || c.estaPagada() || !hoy.isAfter(c.getVencimiento())) return 0;
         return Fechas.calcularDiasDiferencia(c.getVencimiento(), hoy);
     }
 
-    public boolean enMora(Cuota c, LocalDate hoy) {
+    public static boolean enMora(Cuota c, LocalDate hoy) {
         return diasAtraso(c, hoy) > DIAS_GRACIA;
     }
 
-    public double recargo(Cuota c, LocalDate hoy) {
+    public static double recargo(Cuota c, LocalDate hoy) {
         if (!enMora(c, hoy)) return 0;
-        return Math.round(c.getSaldo() * PORCENTAJE_RECARGO) / 100.0;
+        return recargoSobre(c.getSaldo());
+    }
+
+    private static double recargoSobre(double saldo) {
+        return Math.round(saldo * PORCENTAJE_RECARGO) / 100.0;
+    }
+
+    public static double recargoDelAbono(Cuota cuota, double abono, LocalDate fecha) {
+        if (!enMora(cuota, fecha)) return 0;
+        double restante = Math.round((cuota.getSaldo() - abono) * 100.0) / 100.0;
+        return Math.round((recargo(cuota, fecha) - recargoSobre(restante)) * 100.0) / 100.0;
     }
 
     // ---------- Por contrato ----------

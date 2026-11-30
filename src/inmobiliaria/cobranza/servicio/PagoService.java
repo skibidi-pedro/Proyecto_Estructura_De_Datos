@@ -121,15 +121,16 @@ public class PagoService {
             throw new IllegalArgumentException("El pago de S/ " + monto
                     + " supera el saldo de la cuota, S/ " + cuota.getSaldo());
 
+        double total = Math.round((monto + MoraService.recargoDelAbono(cuota, monto, fecha)) * 100.0) / 100.0;
         cuota.aplicarPago(monto);
         ultimoRecibo++;                                                // RN-10: correlativo
         Recibo recibo = new Recibo(ultimoRecibo, numeroContrato, numeroCuota, fecha,
-                monto, cuota.getSaldo());
+                total, cuota.getSaldo());
         recibos.agregar(recibo);
-        pagos.agregar(new Pago(numeroContrato, numeroCuota, fecha, monto, ultimoRecibo));
+        pagos.agregar(new Pago(numeroContrato, numeroCuota, fecha, total, ultimoRecibo));
 
         historial.registrarOperacion("Pago registrado: contrato " + numeroContrato + " cuota "
-                + numeroCuota + " S/ " + monto + " (" + recibo.getCodigo() + ")");
+                + numeroCuota + " S/ " + total + " (" + recibo.getCodigo() + ")");
         return recibo;
     }
 
